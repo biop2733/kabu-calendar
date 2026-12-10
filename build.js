@@ -9,6 +9,9 @@ import path from 'node:path';
 
 // つなぐ順（src/ からの相対）。ui/app.js を常に最後に置く
 export const FILES = [
+  'core/util.js',
+  'core/holidays.js',
+  'core/market.js',
 ];
 
 // build が script の先頭で定義する名前（ソースでは定義しない）
