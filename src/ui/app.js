@@ -9,6 +9,7 @@ import { createSync } from '../store/sync.js';
 import { createGithubStore, StoreError } from '../store/github.js';
 import { createLocalStore } from '../store/local.js';
 import { renderSettings } from './view-settings.js';
+import { renderMonth, updateMonth } from './view-month.js';
 
 const APP_SETTINGS_KEY = 'kc.settings';
 const APP_VIEW_KEY = 'kc.view';
@@ -39,6 +40,7 @@ const APP_TITLES = { home: 'ホーム', notes: 'ルール・格言', reviews: '�
 // 画面：{ render(ctx, el, route), update?(ctx, el, route) → 同じ画面の中で済ませたら true }
 const APP_VIEWS = {
   settings: { render: renderSettings },
+  month: { render: renderMonth, update: updateMonth },
 };
 
 function appNavHref(key) {

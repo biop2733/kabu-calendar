@@ -23,6 +23,8 @@ export const FILES = [
   'store/sync.js',
   'ui/dom.js',
   'ui/view-settings.js',
+  'ui/view-detail.js',
+  'ui/view-month.js',
   'ui/app.js',
 ];
 

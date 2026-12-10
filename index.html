@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZAtXIKcz1mt9coyYoZX3ZobmgrJ54v2ozAXolhNEUNg='; style-src 'unsafe-inline'; connect-src https://api.github.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-avkljWgRPo/0jxQMAi3UsWqnJpZyAOEX3Fu0Ck5QcWA='; style-src 'unsafe-inline'; connect-src https://api.github.com; img-src data:; base-uri 'none'; form-action 'none'">
 <title>月イベント</title>
 <style>/* ============================================================
    全ツール共通デザイントークン ― 標準デザインテンプレート（業務システム系）
@@ -222,13 +222,140 @@ div.fld{ min-height:2.1em; white-space:pre-wrap; overflow-wrap:anywhere; }
 .settings .btns{ margin:10px 0 8px; }
 .form-grid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px 12px; }
 .shell.sp .form-grid{ grid-template-columns:minmax(0,1fr); }
+
+/* ── 月ページ ── */
+.m-head{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin-bottom:10px; }
+.m-head .fld{ width:auto; padding:3px 6px; }
+.m-months{ display:flex; flex-wrap:wrap; gap:3px; }
+.mbtn{ font-family:var(--sans); font-size:var(--fs-13); line-height:1.4; padding:3px 7px; border:1px solid var(--card-bd); background:var(--card);
+  color:var(--ink-2); border-radius:var(--ctl-radius); cursor:pointer; font-variant-numeric:tabular-nums; }
+.mbtn:hover{ background:var(--soft); color:var(--ink); }
+.shell.sp .m-months{ display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); width:100%; }
+.seg{ display:flex; }
+.seg button{ font-family:var(--sans); font-size:var(--fs-13); font-weight:700; line-height:1.4; padding:3px 12px; border:1px solid var(--card-bd);
+  background:var(--card); color:var(--ink-2); cursor:pointer; }
+.seg button:hover{ background:var(--soft); color:var(--ink); }
+.seg button:first-child{ border-radius:var(--ctl-radius) 0 0 var(--ctl-radius); }
+.seg button:last-child{ border-radius:0 var(--ctl-radius) var(--ctl-radius) 0; border-left:0; }
+.mbtn[aria-pressed="true"],.seg button[aria-pressed="true"]{ background:var(--tab-on-bg); border-color:var(--tab-on-bd); color:var(--tab-on-fg); font-weight:700; }
+.m-filters{ display:flex; gap:8px; flex-wrap:wrap; }
+.m-lay{ display:grid; grid-template-columns:minmax(0,1fr); gap:10px; align-items:start; }
+.shell.pc .m-lay.has-side{ grid-template-columns:minmax(0,1fr) var(--detail-w); }
+.m-side:empty{ display:none; }
+.m-body{ min-width:0; display:flex; flex-direction:column; gap:10px; }
+.m-calwrap{ display:flex; flex-direction:column; gap:6px; }
+
+/* カレンダー */
+.m-cal{ display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); border-top:1px solid var(--card-bd); border-left:1px solid var(--card-bd); background:var(--card); }
+.m-wd{ font-size:var(--fs-12); font-weight:700; color:var(--ink-2); text-align:center; padding:2px 0; background:var(--th-bg);
+  border-right:1px solid var(--card-bd); border-bottom:1px solid var(--line-strong); }
+.m-day{ min-height:96px; min-width:0; padding:3px 4px 4px; border-right:1px solid var(--card-bd); border-bottom:1px solid var(--card-bd);
+  display:flex; flex-direction:column; gap:2px; cursor:pointer; background:var(--card); }
+.m-day:hover{ background:var(--soft); }
+.m-day.closed{ background:var(--th-bg); }
+.m-day.pad{ background:var(--page); cursor:default; }
+.m-day.today{ outline:2px solid var(--info); outline-offset:-2px; }
+.m-day.sel-day{ outline:2px solid var(--focus); outline-offset:-2px; }
+.m-dnum{ display:flex; align-items:baseline; gap:4px; min-width:0; font-size:var(--fs-12); color:var(--ink-2); font-variant-numeric:tabular-nums; }
+.m-dnum .n{ font-size:var(--fs-13); font-weight:700; color:var(--ink); }
+.m-dnum .hol{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.m-ev,.m-chip{ font-family:var(--sans); font-size:var(--fs-12); line-height:1.4; padding:1px 4px; border:1px solid var(--card-bd); border-radius:2px;
+  background:var(--card); color:var(--ink); text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; }
+.m-ev{ display:block; width:100%; }
+.m-chip{ max-width:100%; }
+.m-ev:hover,.m-chip:hover{ border-color:var(--line-strong); }
+.m-ev.imp3,.m-chip.imp3{ font-weight:700; background:var(--warn-bg); border-left:3px solid var(--warn); }
+.m-ev.guess{ border-style:dashed; border-color:var(--ink-3); }
+.m-ev.imp3.guess{ border-left-color:var(--warn); }
+.m-ev.sel,.m-chip.sel{ outline:2px solid var(--focus); outline-offset:-1px; }
+.m-more{ font-size:var(--fs-12); color:var(--ink-2); padding-left:4px; }
+.m-mark{ align-self:center; margin-top:auto; font-size:var(--fs-12); font-weight:700; line-height:1.4; color:var(--warn); background:var(--warn-bg);
+  border-left:3px solid var(--warn); padding:0 4px; border-radius:2px; white-space:nowrap; }
+.shell.sp .m-day{ min-height:50px; padding:2px; align-items:stretch; }
+.shell.sp .m-dnum{ justify-content:center; }
+
+/* 期間の帯・日付の無い物・凡例 */
+.m-bands{ display:flex; flex-direction:column; gap:4px; }
+.m-band{ display:block; width:100%; text-align:left; font-family:var(--sans); font-size:var(--fs-13); line-height:1.4; padding:3px 8px 5px;
+  border:1px solid var(--card-bd); border-left:3px solid var(--card-bd); border-radius:var(--ctl-radius); background:var(--card); color:var(--ink); cursor:pointer; }
+.m-band:hover{ border-color:var(--line-strong); }
+.m-band.imp3{ background:var(--warn-bg); border-left-color:var(--warn); font-weight:700; }
+.m-band.sel{ outline:2px solid var(--focus); outline-offset:-1px; }
+.m-band-text{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.m-band-track{ display:block; position:relative; height:6px; margin-top:3px; background:var(--line); border-radius:2px; }
+.m-band-seg{ position:absolute; top:0; bottom:0; background:var(--info); border-radius:2px; }
+.m-undated{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; }
+.m-undated-cap{ font-size:var(--fs-12); font-weight:700; color:var(--ink-2); }
+.legend{ display:flex; gap:12px; flex-wrap:wrap; font-size:var(--fs-12); color:var(--ink-2); }
+.legend span{ display:flex; align-items:center; gap:5px; }
+.legend i{ display:inline-block; width:16px; height:12px; border-radius:2px; }
+.lg-guess{ border:1px dashed var(--ink-3); background:var(--card); }
+.lg-closed{ border:1px solid var(--card-bd); background:var(--th-bg); }
+
+/* 週ごとの一覧（PC は表、スマホはカード） */
+.m-weeks{ display:flex; flex-direction:column; gap:10px; }
+.m-week-head{ display:flex; align-items:center; gap:10px; margin-bottom:6px; }
+.m-week-head h3{ margin:0; flex:1 1 auto; }
+.m-week-range{ font-size:var(--fs-12); font-weight:400; color:var(--ink-2); margin-left:8px; font-variant-numeric:tabular-nums; }
+.m-table{ width:100%; border-collapse:collapse; table-layout:fixed; font-size:var(--fs-13); }
+.m-table col.w-date{ width:108px; } .m-table col.w-cat{ width:96px; } .m-table col.w-imp{ width:58px; } .m-table col.w-memo{ width:46px; }
+.m-table th{ background:var(--th-bg); font-size:var(--fs-12); font-weight:700; text-align:left; padding:3px 6px; border-bottom:1px solid var(--line-strong); }
+.m-table td{ padding:5px 6px; border-bottom:1px solid var(--line); vertical-align:top; overflow-wrap:anywhere; }
+.m-table th:first-child,.m-table td:first-child{ border-left:3px solid transparent; }
+.m-row{ cursor:pointer; }
+.m-row:hover{ background:var(--soft); }
+.m-row.imp3{ background:var(--warn-bg); }
+.m-row.imp3 td:first-child{ border-left-color:var(--warn); }
+.m-row.imp3 .m-c-title{ font-weight:700; }
+.m-row.sel{ outline:2px solid var(--focus); outline-offset:-2px; }
+.m-c-imp,.m-c-memo{ white-space:nowrap; }
+.m-cards{ display:flex; flex-direction:column; gap:6px; }
+.m-card{ display:flex; flex-direction:column; gap:1px; padding:6px 8px; background:var(--card); border:1px solid var(--card-bd);
+  border-left:3px solid var(--card-bd); border-radius:var(--ctl-radius); cursor:pointer; }
+.m-card:hover{ border-color:var(--line-strong); }
+.m-card.imp3{ background:var(--warn-bg); border-left-color:var(--warn); }
+.m-card.imp3 .m-card-2{ font-weight:700; }
+.m-card.sel{ outline:2px solid var(--focus); outline-offset:-2px; }
+.m-card-1{ display:flex; justify-content:space-between; gap:8px; font-size:var(--fs-13); color:var(--ink-2); }
+.m-card-2{ font-size:var(--fs-15); overflow-wrap:anywhere; }
+.m-card-3{ display:flex; gap:10px; font-size:var(--fs-12); color:var(--ink-2); }
+.m-memo{ font-weight:700; }
+.dt{ font-variant-numeric:tabular-nums; }
+.dt.guess{ border:1px dashed var(--ink-3); border-radius:2px; padding:0 3px; }
+.m-tag{ font-size:var(--fs-12); font-weight:400; color:var(--ink-2); border:1px solid var(--card-bd); border-radius:2px; padding:0 4px; margin-left:6px; white-space:nowrap; }
+.m-daylist .m-week-head{ margin-bottom:6px; }
+.m-review h3{ margin-bottom:6px; }
+
+/* ── 詳細・臨時の追加（PC は一覧の右、スマホは全画面） ── */
+.d-panel{ background:var(--card); border:1px solid var(--card-bd); border-radius:var(--card-radius); padding:var(--card-pad);
+  display:flex; flex-direction:column; gap:10px; min-width:0; }
+.shell.pc .d-panel{ position:sticky; top:8px; max-height:calc(100vh - 16px); overflow:auto; }
+.shell.sp .d-panel{ position:fixed; inset:0; z-index:30; border:0; border-radius:0; overflow:auto; padding:0 12px 24px; }
+.d-head{ display:flex; align-items:center; gap:8px; }
+.d-head h2{ margin:0; flex:1 1 auto; min-width:0; overflow-wrap:anywhere; }
+.shell.sp .d-head{ position:sticky; top:0; z-index:1; background:var(--card); padding:8px 0; border-bottom:1px solid var(--line); }
+.d-sec{ display:flex; flex-direction:column; gap:6px; }
+.d-sec + .d-sec{ border-top:1px solid var(--line); padding-top:10px; }
+.d-sec h3{ margin:0; }
+.d-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 10px; }
+.d-pastlist{ display:flex; flex-direction:column; gap:6px; }
+.d-past{ border-left:3px solid var(--card-bd); padding:2px 0 2px 8px; }
+.d-past-head{ font-size:var(--fs-12); font-weight:700; color:var(--ink-2); font-variant-numeric:tabular-nums; }
+.d-past-memo{ font-size:var(--fs-13); white-space:pre-wrap; overflow-wrap:anywhere; }
+.imp-btns{ display:flex; }
+.imp-btns button{ font-family:var(--sans); font-size:var(--fs-14); line-height:1.4; padding:4px 14px; cursor:pointer; color:var(--ink);
+  background:var(--in-manual-bg); border:1px solid var(--in-manual-bd); }
+.imp-btns button + button{ border-left:0; }
+.imp-btns button:first-child{ border-radius:var(--ctl-radius) 0 0 var(--ctl-radius); }
+.imp-btns button:last-child{ border-radius:0 var(--ctl-radius) var(--ctl-radius) 0; }
+.imp-btns button[aria-pressed="true"]{ background:var(--tab-on-bg); border-color:var(--tab-on-bd); color:var(--tab-on-fg); font-weight:700; }
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script>(() => {
 'use strict';
-const APP_VERSION = "2026-12-10 14:17";
+const APP_VERSION = "2026-12-10 14:31";
 // ---- core/util.js ----
 // 日付の土台。日付は 'YYYY-MM-DD' の文字列、計算は Date.UTC で行う（端末の時差に左右されない）
 
@@ -1493,11 +1620,597 @@ function setConnection(ctx) {
     result);
 }
 
+// ---- ui/view-detail.js ----
+// 詳細（設計書 8.3・8.8）。PC は一覧の右のパネル、スマホは全画面（view-month.js が置き場を決める）
+// ・定例：定例の情報（参照値の青）＋その年の実日付・メモ（手入力の緑）＋過去の年のメモ＋「この経験をルールにする」
+// ・臨時：各欄をその場で直す（手入力）。削除は確認を挟む
+// ・臨時の追加：renderAdhocForm。週とカテゴリは select、重要度は ★1〜3 の3つのボタン
+// 入力は打つたびに ctx.edit（すぐ控えに書き、1.5 秒止まったら保存）。欄を離れたら（change）すぐ保存を試みる
+
+
+
+
+
+const detailCats = ctx => alive(ctx.db.master.categories).slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+const detailInYear = (y, v) => v === '' || (/^\d{4}-\d{2}-\d{2}$/.test(v) && v >= `${y}-01-01` && v <= `${y}-12-31`);
+
+function detailRefField(label, text, key) {
+  return h('div', { class: 'fl' }, h('span', { class: 'fl-cap' }, label), h('div', { class: 'fld ref', 'data-ref': key }, text));
+}
+
+// 日付の入力欄（その年の中だけ）。外れたらエラーの色にして onOk を呼ばない
+function detailDateInput(y, value, onOk) {
+  const input = h('input', { class: 'fld', type: 'date', 'data-field': 'date', min: `${y}-01-01`, max: `${y}-12-31`, value: value || '' });
+  const hint = h('span', { class: 'hint' });
+  input.addEventListener('change', () => {
+    const ok = detailInYear(y, input.value);
+    input.classList.toggle('err', !ok);
+    hint.className = ok ? 'hint' : 'hint err';
+    hint.textContent = ok ? '' : `${y}年の日付だけ入る`;
+    if (ok) onOk(input.value);
+  });
+  return { input, hint };
+}
+
+function detailImpButtons(value, onPick) {
+  const box = h('div', { class: 'imp-btns', 'data-field': 'importance', role: 'group', 'aria-label': '重要度' });
+  for (const n of [1, 2, 3]) {
+    box.appendChild(h('button', { type: 'button', 'data-value': n, 'aria-pressed': String(n === value), onclick: () => {
+      for (const b of box.children) b.setAttribute('aria-pressed', String(b.dataset.value === String(n)));
+      onPick(n);
+    } }, stars(n)));
+  }
+  return box;
+}
+
+function detailCatSelect(ctx, value) {
+  const list = detailCats(ctx);
+  const sel = h('select', { class: 'fld', 'data-field': 'categoryId', value: value || '' },
+    list.some(c => c.id === value) ? null : h('option', { value: value || '' }, value ? '（削除したカテゴリ）' : '（なし）'),
+    list.map(c => h('option', { value: c.id }, c.name)));
+  return sel;
+}
+
+function detailWeekSelect(value) {
+  return h('select', { class: 'fld', 'data-field': 'week', value: String(value || 1) },
+    [1, 2, 3, 4].map(w => h('option', { value: w }, `第${w}週`)));
+}
+
+// 定例の日付の決め方を文字にする（その年の計算）
+function detailRuleText(ctx, t, y) {
+  const r = evalDateRule(t.dateRule, y, t.month, ctx.cal());
+  const days = r.dates.map(d => (d.startsWith(`${y}-`) ? fmtMd(d) : d)).join('・');
+  const note = t.dateText ? `（${t.dateText}）` : '';
+  if (r.kind === 'fixed') return `${days}${note}`;
+  if (r.kind === 'guess') return `${days} 目安${note}`;
+  if (r.kind === 'period') return `${t.month}/${r.period.from}〜${t.month}/${r.period.to}${note}`;
+  return t.dateText || '日付は公表待ち';
+}
+
+function detailHead(ctx, title, onClose) {
+  return h('div', { class: 'd-head' },
+    h('button', { type: 'button', class: 'btn small', 'data-role': 'back', onclick: onClose }, ctx.isPc() ? '閉じる' : '戻る'),
+    h('h2', {}, title));
+}
+
+// 「この経験をルールにする」：記録が無ければ作り、本文が空のルールにきっかけとしてつなげ、ルールの編集を開く
+function detailToRule(ctx, y, month, title, entryId, makeEntry) {
+  const all = (ctx.db.years[y] && ctx.db.years[y].entries) || [];
+  const found = all.find(e => e.id === entryId);
+  if (makeEntry && (!found || found.deleted)) ctx.edit(`years/${y}.json`, 'entries', makeEntry(found), `${y}年${month}月 ${title} の記録を作成`);
+  const note = { id: newId('n'), kind: 'rule', text: '', reason: '', links: [{ year: y, entryId }], createdAt: new Date().toISOString(), deleted: false };
+  ctx.edit('master.json', 'notes', note, 'ルールを追加');
+  ctx.go(`#/notes/rule?edit=${encodeURIComponent(note.id)}`);
+}
+
+// onChanged(kind)：'memo'（印だけ直す）／'place'（一覧を描き直す）
+function renderDetail(ctx, item, { onClose, onChanged }) {
+  return item.template ? detailTemplate(ctx, item, onClose, onChanged) : detailAdhoc(ctx, item, onClose, onChanged);
+}
+
+function detailTemplate(ctx, item, onClose, onChanged) {
+  const t = item.template;
+  const y = item.year;
+  const path = `years/${y}.json`;
+  const entryId = `e-${t.id}`;
+  const current = () => ((ctx.db.years[y] && ctx.db.years[y].entries) || []).find(e => e.id === entryId) || null;
+  const label = what => `${y}年${t.month}月 ${t.title} の${what}を更新`;
+  const saveEntry = (patch, what) => {
+    const found = current();
+    const e = upsertTemplateEntry({ entries: found ? [uiClone(found)] : [] }, t, patch);
+    ctx.edit(path, 'entries', e, label(what));
+  };
+  const entry = current();
+  const live = entry && !entry.deleted ? entry : null;
+  const cat = detailCats(ctx).find(c => c.id === t.categoryId);
+
+  const date = detailDateInput(y, live ? live.date : '', v => {
+    if (!v && !live && !current()) return;   // 記録が無いまま空を入れても何も作らない
+    saveEntry({ date: v }, '実日付');
+    onChanged('place');
+  });
+  date.input.addEventListener('blur', () => ctx.sync.flush());
+  const memo = h('textarea', { class: 'fld', 'data-field': 'memo', rows: 6, value: live ? live.memo || '' : '' });
+  memo.addEventListener('input', () => {
+    saveEntry({ memo: memo.value }, 'メモ');
+    onChanged('memo', memo.value.trim() !== '');
+  });
+  memo.addEventListener('change', () => ctx.sync.flush());
+
+  const past = pastMemos(ctx.db, t.id, y);
+  const pastBox = h('div', { class: 'd-pastlist', 'data-role': 'past' },
+    past.length ? past.map(p => h('div', { class: 'd-past', 'data-year': p.year },
+      h('div', { class: 'd-past-head' }, `${p.year}年`, p.date ? `　${p.date.startsWith(`${p.year}-`) ? fmtMd(p.date) : p.date}` : ''),
+      h('div', { class: 'd-past-memo' }, p.memo)))
+      : h('div', { class: 'hint' }, 'なし'));
+
+  return h('div', { class: 'd-panel', 'data-role': 'detail', 'data-key': item.key },
+    detailHead(ctx, `${t.title} ${stars(t.importance)}`, onClose),
+    h('section', { class: 'd-sec' },
+      h('h3', {}, '定例の情報'),
+      h('div', { class: 'd-grid' },
+        detailRefField('目安日', detailRuleText(ctx, t, y), 'date'),
+        detailRefField('カテゴリ', cat ? cat.name : '', 'category'),
+        detailRefField('重要度', stars(t.importance), 'importance')),
+      detailRefField('相場への影響・注目ポイント', t.impact || '', 'impact')),
+    h('section', { class: 'd-sec' },
+      h('h3', {}, `${y}年の記録`),
+      field(`実日付（${y}年）`, date.input, date.hint),
+      field('メモ', memo)),
+    h('section', { class: 'd-sec' }, h('h3', {}, '過去の年のメモ'), pastBox),
+    h('div', { class: 'btns' }, h('button', { type: 'button', class: 'btn', 'data-role': 'to-rule',
+      onclick: () => detailToRule(ctx, y, t.month, t.title, entryId,
+        found => upsertTemplateEntry({ entries: found ? [uiClone(found)] : [] }, t, {})) }, 'この経験をルールにする')));
+}
+
+function detailAdhoc(ctx, item, onClose, onChanged) {
+  const y = item.year;
+  const path = `years/${y}.json`;
+  const id = item.entry.id;
+  const m0 = item.entry.month;
+  const current = () => ((ctx.db.years[y] && ctx.db.years[y].entries) || []).find(e => e.id === id) || item.entry;
+  const save = (patch, kind = 'place') => {
+    const rec = { ...uiClone(current()), ...patch };
+    ctx.edit(path, 'entries', rec, `${y}年${m0}月 臨時イベントを更新`);
+    onChanged(kind, (rec.memo || '').trim() !== '');
+    return rec;
+  };
+  const e = current();
+  const text = (name, value, tag = 'input') => {
+    const el = h(tag, { class: 'fld', 'data-field': name, value: value || '', ...(tag === 'textarea' ? { rows: name === 'memo' ? 6 : 3 } : { type: 'text' }) });
+    el.addEventListener('input', () => save({ [name]: el.value }, name === 'memo' ? 'memo' : 'place'));
+    el.addEventListener('change', () => ctx.sync.flush());
+    return el;
+  };
+  const title = text('title', e.title);
+  const week = detailWeekSelect(e.week);
+  week.disabled = !!e.date;
+  week.addEventListener('change', () => save({ week: Number(week.value) }));
+  const date = detailDateInput(y, e.date, v => {
+    const patch = { date: v };
+    if (v) {
+      const p = parseYmd(v);
+      patch.month = p.m;
+      patch.week = weekOfDay(p.d);
+      week.value = String(patch.week);
+    }
+    week.disabled = !!v;
+    save(patch);
+  });
+  date.input.addEventListener('blur', () => ctx.sync.flush());
+  const cat = detailCatSelect(ctx, e.categoryId);
+  cat.addEventListener('change', () => save({ categoryId: cat.value }));
+  const imp = detailImpButtons(Number(e.importance) || 1, n => save({ importance: n }));
+  const del = h('button', { type: 'button', class: 'btn del', 'data-role': 'delete', onclick: () => {
+    if (!window.confirm('この臨時イベントを削除する？')) return;
+    ctx.edit(path, 'entries', { ...uiClone(current()), deleted: true }, `${y}年${m0}月 臨時イベントを削除`);
+    ctx.sync.flush();
+    onChanged('place');
+    onClose();
+  } }, '削除');
+
+  return h('div', { class: 'd-panel', 'data-role': 'detail', 'data-key': item.key },
+    detailHead(ctx, `${e.title || '臨時イベント'} ${stars(e.importance)}`, onClose),
+    h('section', { class: 'd-sec' },
+      h('h3', {}, `臨時イベント（${y}年）`),
+      field('内容', title),
+      h('div', { class: 'd-grid' }, field('日付', date.input, date.hint), field('週（日付が無いとき）', week),
+        field('時期の書き方', text('dateText', e.dateText)), field('カテゴリ', cat)),
+      h('div', { class: 'fl' }, h('span', { class: 'fl-cap' }, '重要度'), imp),
+      field('相場への影響・注目ポイント', text('impact', e.impact, 'textarea')),
+      field('メモ', text('memo', e.memo, 'textarea'))),
+    h('div', { class: 'btns' },
+      h('button', { type: 'button', class: 'btn', 'data-role': 'to-rule', onclick: () => detailToRule(ctx, y, m0, e.title, id, null) }, 'この経験をルールにする'),
+      del));
+}
+
+// 臨時の追加。onDone() は足したあと、onCancel() はやめたとき
+function renderAdhocForm(ctx, { year, month, week: weekIn, date: date0, onDone, onCancel }) {
+  const y = year;
+  const title = h('input', { class: 'fld', type: 'text', 'data-field': 'title' });
+  const titleHint = h('span', { class: 'hint' });
+  const week = detailWeekSelect(week0Of(weekIn));
+  const date = detailDateInput(y, detailInYear(y, date0 || '') ? date0 : '', v => {
+    if (v) week.value = String(weekOfDay(parseYmd(v).d));
+    week.disabled = !!v;
+  });
+  week.disabled = !!date.input.value;
+  if (date.input.value) week.value = String(weekOfDay(parseYmd(date.input.value).d));
+  const dateText = h('input', { class: 'fld', type: 'text', 'data-field': 'dateText' });
+  const cats = detailCats(ctx);
+  const other = cats.find(c => c.name === 'その他') || cats[0];
+  const cat = detailCatSelect(ctx, other ? other.id : '');
+  let importance = 2;
+  const imp = detailImpButtons(importance, n => {
+    importance = n;
+  });
+  const impact = h('textarea', { class: 'fld', 'data-field': 'impact', rows: 3 });
+  const memo = h('textarea', { class: 'fld', 'data-field': 'memo', rows: 4 });
+  title.addEventListener('input', () => {
+    title.classList.remove('req');
+    titleHint.className = 'hint';
+    titleHint.textContent = '';
+  });
+
+  const add = () => {
+    const name = title.value.trim();
+    if (!name) {
+      title.classList.add('req');
+      titleHint.className = 'hint req';
+      titleHint.textContent = '内容を入れる';
+      title.focus();
+      return;
+    }
+    if (!detailInYear(y, date.input.value)) return;
+    const d = date.input.value;
+    const p = d ? parseYmd(d) : null;
+    const rec = { id: newId('a'), templateId: null, date: d, title: name, month: p ? p.m : month, week: p ? weekOfDay(p.d) : Number(week.value),
+      dateText: dateText.value.trim(), categoryId: cat.value, impact: impact.value, importance, memo: memo.value, deleted: false };
+    ctx.edit(`years/${y}.json`, 'entries', rec, `${y}年${month}月 臨時イベントを追加`);
+    ctx.sync.flush();
+    onDone(rec);
+  };
+
+  return h('div', { class: 'd-panel', 'data-role': 'adhoc-form' },
+    detailHead(ctx, `臨時イベントを追加（${y}年${month}月）`, onCancel),
+    h('section', { class: 'd-sec' },
+      field('内容', title, titleHint),
+      h('div', { class: 'd-grid' }, field('日付', date.input, date.hint), field('週（日付が無いとき）', week),
+        field('時期の書き方', dateText), field('カテゴリ', cat)),
+      h('div', { class: 'fl' }, h('span', { class: 'fl-cap' }, '重要度'), imp),
+      field('相場への影響・注目ポイント', impact),
+      field('メモ', memo)),
+    h('div', { class: 'btns' },
+      h('button', { type: 'button', class: 'btn primary', 'data-role': 'adhoc-save', onclick: add }, '追加'),
+      h('button', { type: 'button', class: 'btn', onclick: onCancel }, 'やめる')));
+}
+
+function week0Of(w) {
+  const n = Number(w);
+  return n >= 1 && n <= 4 ? n : 1;
+}
+
+// ---- ui/view-month.js ----
+// 月ページ（設計書 8.3・8.8・8.9）。#/month/<年>/<月>（詳細は ?d=<itemKey>、臨時の追加は ?add=<週>&date=<日付>）
+// ・上部：年・月・表示の切り替え（カレンダー／週ごとの一覧。kc.view に覚える）・絞り込み（重要度・カテゴリ）
+// ・カレンダー：月曜始まり。PC はマスにイベント名（★★★は太字、入りきらない分は「他 n件」）、スマホは★★★の件数の印だけ
+//   時期だけの物はカレンダーの上に帯、日付の無い物はカレンダーの下。日を押すとその日の一覧をカレンダーの下に出す
+// ・週ごとの一覧：PC はエクセルの列の表、スマホはカード。各週に「臨時イベントを追加」
+// ・詳細は PC は一覧の右、スマホは全画面（view-detail.js）。末尾に今月の振り返り
+
+
+
+
+
+// 絞り込みは開いているあいだだけ覚える（端末には残さない）
+const monthFilter = { minImp: 1, categoryId: '' };
+let monthState = null;
+let monthPushed = false;   // 詳細・追加をこの画面から開いた（閉じるときは履歴を1つ戻す）
+
+function monthHash(y, m, p = {}) {
+  const q = new URLSearchParams();
+  if (p.d) q.set('d', p.d);
+  if (p.add) q.set('add', String(p.add));
+  if (p.date) q.set('date', p.date);
+  const s = q.toString();
+  return `#/month/${y}/${m}${s ? `?${s}` : ''}`;
+}
+
+function renderMonth(ctx, el, route) {
+  const y = Number(route.parts[1]);
+  const m = Number(route.parts[2]);
+  const keep = monthState && monthState.y === y && monthState.m === m;
+  if (!keep) monthPushed = false;
+  const st = { ctx, el, y, m, route, selDay: keep ? monthState.selDay : null };
+  monthState = st;
+  ctx.setTitle(`${y}年${m}月`);
+  st.body = h('div', { class: 'm-body', 'data-role': 'list' });
+  st.side = h('div', { class: 'm-side' });
+  st.lay = h('div', { class: 'm-lay' }, st.body, st.side);
+  el.appendChild(monthHead(st));
+  el.appendChild(st.lay);
+  monthDrawBody(st);
+  monthDrawSide(st);
+}
+
+// 同じ年月の中で ?d= などが替わっただけなら、詳細だけを差し替える
+function updateMonth(ctx, el, route) {
+  const st = monthState;
+  if (!st || st.el !== el || st.y !== Number(route.parts[1]) || st.m !== Number(route.parts[2])) return false;
+  st.route = route;
+  if (!route.params.get('d') && !route.params.get('add')) monthPushed = false;
+  monthDrawSide(st);
+  monthMarkSelected(st);
+  return true;
+}
+
+const monthCats = ctx => alive(ctx.db.master.categories).slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+function monthHead(st) {
+  const { ctx, y, m } = st;
+  const ty = parseYmd(ctx.today).y;
+  const years = [...new Set([...Object.keys(ctx.db.years).map(Number), ty, ty + 1, y])].filter(Number.isFinite).sort((a, b) => a - b);
+  const yearSel = h('select', { class: 'fld', 'data-role': 'year', 'aria-label': '年', value: String(y),
+    onchange: e => ctx.go(monthHash(Number(e.target.value), m)) }, years.map(v => h('option', { value: v }, `${v}年`)));
+  const months = h('div', { class: 'm-months', 'data-role': 'months', role: 'group', 'aria-label': '月' },
+    Array.from({ length: 12 }, (_, i) => h('button', { type: 'button', class: 'mbtn', 'data-month': i + 1, 'aria-pressed': String(i + 1 === m),
+      onclick: () => ctx.go(monthHash(y, i + 1)) }, `${i + 1}月`)));
+  const mode = ctx.viewMode();
+  const toggle = h('div', { class: 'seg', 'data-role': 'view-toggle', role: 'group', 'aria-label': '表示' });
+  for (const [v, label] of [['calendar', 'カレンダー'], ['list', '週ごとの一覧']]) {
+    toggle.appendChild(h('button', { type: 'button', 'data-view': v, 'aria-pressed': String(mode === v), onclick: () => {
+      ctx.setViewMode(v);
+      for (const b of toggle.children) b.setAttribute('aria-pressed', String(b.dataset.view === v));
+      monthDrawBody(st);
+    } }, label));
+  }
+  const imp = h('select', { class: 'fld', 'data-role': 'filter-importance', 'aria-label': '重要度', value: String(monthFilter.minImp),
+    onchange: e => {
+      monthFilter.minImp = Number(e.target.value) || 1;
+      monthDrawBody(st);
+    } }, [['1', 'すべて'], ['2', '★★以上'], ['3', '★★★だけ']].map(([v, l]) => h('option', { value: v }, l)));
+  const cats = monthCats(ctx);
+  if (monthFilter.categoryId && !cats.some(c => c.id === monthFilter.categoryId)) monthFilter.categoryId = '';
+  const cat = h('select', { class: 'fld', 'data-role': 'filter-category', 'aria-label': 'カテゴリ', value: monthFilter.categoryId,
+    onchange: e => {
+      monthFilter.categoryId = e.target.value;
+      monthDrawBody(st);
+    } }, h('option', { value: '' }, 'すべてのカテゴリ'), cats.map(c => h('option', { value: c.id }, c.name)));
+  return h('div', { class: 'm-head', 'data-role': 'month-head' }, yearSel, months, toggle, h('div', { class: 'm-filters' }, imp, cat));
+}
+
+function monthPass(i) {
+  return (monthFilter.minImp <= 1 || (Number(i.importance) || 0) >= monthFilter.minImp)
+    && (!monthFilter.categoryId || i.categoryId === monthFilter.categoryId);
+}
+
+function monthDrawBody(st) {
+  const box = clear(st.body);
+  const items = monthItems(st.ctx.db, st.y, st.m, st.ctx.cal()).filter(monthPass);
+  box.appendChild(st.ctx.viewMode() === 'list' ? monthList(st, items) : monthCalendar(st, items));
+  box.appendChild(monthReview(st));
+  monthMarkSelected(st);
+}
+
+function monthDrawSide(st) {
+  const box = clear(st.side);
+  const p = st.route.params;
+  const d = p.get('d');
+  const add = p.get('add');
+  st.lay.classList.toggle('has-side', !!(d || add));
+  if (add) {
+    box.appendChild(renderAdhocForm(st.ctx, { year: st.y, month: st.m, week: Number(add) || 1, date: p.get('date') || '',
+      onDone: () => {
+        monthDrawBody(st);
+        monthClose(st);
+      },
+      onCancel: () => monthClose(st) }));
+    return;
+  }
+  if (!d) return;
+  const all = placeYear(st.ctx.db, st.y, st.ctx.cal());
+  const item = all.find(i => i.key === d);
+  if (!item) {
+    box.appendChild(h('div', { class: 'd-panel', 'data-role': 'detail' },
+      h('div', { class: 'd-head' }, h('button', { type: 'button', class: 'btn small', 'data-role': 'back', onclick: () => monthClose(st) },
+        st.ctx.isPc() ? '閉じる' : '戻る'), h('h2', {}, '見つからない'))));
+    return;
+  }
+  box.appendChild(renderDetail(st.ctx, item, {
+    onClose: () => monthClose(st),
+    onChanged: (kind, hasMemo) => {
+      if (kind === 'memo') monthSetMemoMark(st, item.key, hasMemo);
+      else monthDrawBody(st);
+    },
+  }));
+}
+
+function monthOpen(st, params) {
+  const open = !!(st.route.params.get('d') || st.route.params.get('add'));
+  if (!open) monthPushed = true;
+  st.ctx.go(monthHash(st.y, st.m, params), { replace: open });
+}
+
+function monthClose(st) {
+  if (monthPushed) {
+    monthPushed = false;
+    history.back();
+  } else {
+    st.ctx.go(monthHash(st.y, st.m), { replace: true });
+  }
+}
+
+function monthMarkSelected(st) {
+  const d = st.route.params.get('d');
+  for (const el of st.body.querySelectorAll('[data-key]')) el.classList.toggle('sel', !!d && el.dataset.key === d);
+}
+
+function monthSetMemoMark(st, key, has) {
+  for (const el of st.body.querySelectorAll('[data-role="item"]')) {
+    if (el.dataset.key !== key) continue;
+    for (const mark of el.querySelectorAll('[data-role="memo-mark"]')) mark.textContent = has ? mark.dataset.on : '';
+  }
+}
+
+// Enter・スペースで押せるようにする
+const monthKeys = fn => e => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    fn();
+  }
+};
+
+// 日付の見せ方：入力した日付・規則の日付・目安（点線）・時期・未定
+function monthDateLabel(st, i) {
+  const fmt = d => (d.startsWith(`${st.y}-`) ? fmtMd(d) : d.replaceAll('-', '/'));
+  if (i.dateKind === 'period') return h('span', { class: 'dt' }, i.dateText || `${i.month}/${i.period.from}〜${i.month}/${i.period.to}`);
+  if (!i.dates.length) return h('span', { class: 'dt none' }, i.dateText || '未定');
+  return h('span', { class: i.dateKind === 'guess' ? 'dt guess' : 'dt', title: i.dateKind === 'guess' ? '目安の日付' : null }, i.dates.map(fmt).join('・'));
+}
+
+const monthIsAdhoc = i => !i.template;
+
+function monthRow(st, i, cats) {
+  const cat = cats.get(i.categoryId);
+  return h('tr', { class: `m-row imp${i.importance}`, 'data-role': 'item', 'data-key': i.key, tabindex: '0',
+    onclick: () => monthOpen(st, { d: i.key }), onkeydown: monthKeys(() => monthOpen(st, { d: i.key })) },
+    h('td', { class: 'm-c-date' }, monthDateLabel(st, i)),
+    h('td', {}, cat || ''),
+    h('td', { class: 'm-c-title' }, i.title, monthIsAdhoc(i) ? h('span', { class: 'm-tag' }, '臨時') : null),
+    h('td', { class: 'm-c-impact' }, i.impact || ''),
+    h('td', { class: 'm-c-imp' }, stars(i.importance)),
+    h('td', { class: 'm-c-memo', 'data-role': 'memo-mark', 'data-on': 'あり' }, i.memo.trim() ? 'あり' : ''));
+}
+
+function monthCard(st, i, cats) {
+  const cat = cats.get(i.categoryId);
+  return h('div', { class: `m-card imp${i.importance}`, 'data-role': 'item', 'data-key': i.key, role: 'button', tabindex: '0',
+    onclick: () => monthOpen(st, { d: i.key }), onkeydown: monthKeys(() => monthOpen(st, { d: i.key })) },
+    h('div', { class: 'm-card-1' }, monthDateLabel(st, i), h('span', { class: 'm-imp' }, stars(i.importance))),
+    h('div', { class: 'm-card-2' }, i.title, monthIsAdhoc(i) ? h('span', { class: 'm-tag' }, '臨時') : null),
+    h('div', { class: 'm-card-3' }, h('span', {}, cat || ''),
+      h('span', { class: 'm-memo', 'data-role': 'memo-mark', 'data-on': 'メモあり' }, i.memo.trim() ? 'メモあり' : '')));
+}
+
+function monthList(st, items) {
+  const { ctx, y, m } = st;
+  const pc = ctx.isPc();
+  const cats = new Map(monthCats(ctx).map(c => [c.id, c.name]));
+  const dim = daysInMonth(y, m);
+  const ranges = [[1, 7], [8, 14], [15, 21], [22, dim]];
+  return h('div', { class: 'm-weeks' }, [1, 2, 3, 4].map(w => {
+    const list = items.filter(i => i.week === w);
+    const [a, b] = ranges[w - 1];
+    let body;
+    if (!list.length) body = h('div', { class: 'hint' }, 'イベントなし');
+    else if (pc) {
+      body = h('table', { class: 'm-table' },
+        h('colgroup', {}, h('col', { class: 'w-date' }), h('col', { class: 'w-cat' }), h('col'), h('col'), h('col', { class: 'w-imp' }), h('col', { class: 'w-memo' })),
+        h('thead', {}, h('tr', {}, ['日付（目安）', 'カテゴリ', 'イベント・内容', '相場への影響・注目ポイント', '重要度', 'メモ'].map(t => h('th', {}, t)))),
+        h('tbody', {}, list.map(i => monthRow(st, i, cats))));
+    } else body = h('div', { class: 'm-cards' }, list.map(i => monthCard(st, i, cats)));
+    return h('section', { class: 'card m-week', 'data-role': 'week', 'data-week': w },
+      h('div', { class: 'm-week-head' }, h('h3', {}, `第${w}週`, h('span', { class: 'm-week-range' }, `${m}/${a}〜${m}/${b}`)),
+        h('button', { type: 'button', class: 'btn small', 'data-role': 'add-adhoc', 'data-week': w, onclick: () => monthOpen(st, { add: w }) }, '臨時イベントを追加')),
+      body);
+  }));
+}
+
+function monthBand(st, i) {
+  const dim = daysInMonth(st.y, st.m);
+  const { from, to } = i.period;
+  return h('button', { type: 'button', class: `m-band imp${i.importance}`, 'data-role': 'band', 'data-key': i.key, onclick: () => monthOpen(st, { d: i.key }) },
+    h('span', { class: 'm-band-text' }, `${st.m}/${from}〜${st.m}/${to}　${i.title}　${stars(i.importance)}`),
+    h('span', { class: 'm-band-track' }, h('span', { class: 'm-band-seg', style: { left: `${((from - 1) / dim) * 100}%`, width: `${((to - from + 1) / dim) * 100}%` } })));
+}
+
+function monthCalendar(st, items) {
+  const { ctx, y, m } = st;
+  const cal = ctx.cal();
+  const pc = ctx.isPc();
+  const prefix = `${y}-${String(m).padStart(2, '0')}-`;
+  const byDate = new Map();
+  for (const i of items) {
+    for (const d of i.dates) {
+      if (!d.startsWith(prefix)) continue;
+      if (!byDate.has(d)) byDate.set(d, []);
+      byDate.get(d).push(i);
+    }
+  }
+  const periods = items.filter(i => i.dateKind === 'period');
+  const off = items.filter(i => i.dateKind !== 'period' && !i.dates.some(d => d.startsWith(prefix)));
+  const grid = h('div', { class: 'm-cal', 'data-role': 'calendar' }, ['月', '火', '水', '木', '金', '土', '日'].map(w => h('div', { class: 'm-wd', 'data-role': 'wd' }, w)));
+  const lead = (weekday(ymd(y, m, 1)) + 6) % 7;
+  for (let k = 0; k < lead; k++) grid.appendChild(h('div', { class: 'm-day pad' }));
+  const dim = daysInMonth(y, m);
+  for (let d = 1; d <= dim; d++) {
+    const date = ymd(y, m, d);
+    const evs = (byDate.get(date) || []).slice().sort((a, b) => (Number(b.importance) || 0) - (Number(a.importance) || 0));
+    const hol = cal.holidayName(date);
+    const closed = cal.closed(date);
+    const wd = weekday(date);
+    const note = hol || (closed && wd !== 0 && wd !== 6 ? '休業日' : null);
+    const cls = ['m-day', closed ? 'closed' : '', date === ctx.today ? 'today' : '', st.selDay === date ? 'sel-day' : ''].filter(Boolean).join(' ');
+    const top3 = evs.filter(i => Number(i.importance) >= 3).length;
+    const pick = () => monthSelectDay(st, date);
+    grid.appendChild(h('div', { class: cls, 'data-role': 'day', 'data-date': date, role: 'button', tabindex: '0',
+      'aria-label': `${fmtMd(date)}${note ? ` ${note}` : ''} イベント${evs.length}件`, onclick: pick, onkeydown: monthKeys(pick) },
+      h('div', { class: 'm-dnum' }, h('span', { class: 'n' }, String(d)), pc && note ? h('span', { class: 'hol' }, note) : null),
+      pc ? [evs.slice(0, 3).map(i => h('button', { type: 'button', class: `m-ev imp${i.importance}${i.dateKind === 'guess' ? ' guess' : ''}`,
+        'data-role': 'cal-item', 'data-key': i.key, title: i.title, onclick: e => {
+          e.stopPropagation();
+          monthOpen(st, { d: i.key });
+        } }, i.title)),
+      evs.length > 3 ? h('span', { class: 'm-more' }, `他 ${evs.length - 3}件`) : null]
+        : top3 ? h('span', { class: 'm-mark', 'data-role': 'mark' }, top3 === 1 ? '★' : `★×${top3}`) : null));
+  }
+  const tail = (7 - ((lead + dim) % 7)) % 7;
+  for (let k = 0; k < tail; k++) grid.appendChild(h('div', { class: 'm-day pad' }));
+
+  const cats = new Map(monthCats(ctx).map(c => [c.id, c.name]));
+  let dayList = null;
+  if (st.selDay && st.selDay.startsWith(prefix)) {
+    const evs = items.filter(i => i.dates.includes(st.selDay));
+    dayList = h('section', { class: 'card m-daylist', 'data-role': 'day-list' },
+      h('div', { class: 'm-week-head' }, h('h3', {}, `${fmtMd(st.selDay)} のイベント`),
+        h('button', { type: 'button', class: 'btn small', 'data-role': 'add-adhoc', 'data-week': weekOfDay(parseYmd(st.selDay).d),
+          onclick: () => monthOpen(st, { add: weekOfDay(parseYmd(st.selDay).d), date: st.selDay }) }, '臨時イベントを追加')),
+      evs.length ? h('div', { class: 'm-cards' }, evs.map(i => monthCard(st, i, cats))) : h('div', { class: 'hint' }, 'イベントなし'));
+  }
+  return h('div', { class: 'm-calwrap' },
+    periods.length ? h('div', { class: 'm-bands', 'data-role': 'bands' }, periods.map(i => monthBand(st, i))) : null,
+    grid,
+    h('div', { class: 'legend' }, h('span', {}, h('i', { class: 'lg-guess' }), '目安の日付'), h('span', {}, h('i', { class: 'lg-closed' }), '休業日')),
+    off.length ? h('div', { class: 'm-undated', 'data-role': 'undated' }, h('span', { class: 'm-undated-cap' }, '日付が決まっていない'),
+      off.map(i => h('button', { type: 'button', class: `m-chip imp${i.importance}`, 'data-role': 'undated-item', 'data-key': i.key,
+        onclick: () => monthOpen(st, { d: i.key }) }, `${i.dateText ? `${i.dateText} ` : ''}${i.title}`))) : null,
+    dayList);
+}
+
+function monthSelectDay(st, date) {
+  st.selDay = st.selDay === date ? null : date;
+  monthDrawBody(st);
+  const list = st.body.querySelector('[data-role="day-list"]');
+  if (list && !st.ctx.isPc()) list.scrollIntoView({ block: 'nearest' });
+}
+
+function monthReview(st) {
+  const { ctx, y, m } = st;
+  const id = `rv-${String(m).padStart(2, '0')}`;
+  const yd = ctx.db.years[y];
+  const cur = yd ? alive(yd.reviews).find(r => r.id === id) : null;
+  const ta = h('textarea', { class: 'fld', 'data-role': 'month-review', rows: 4, 'aria-label': '今月の振り返り', value: cur ? cur.text || '' : '' });
+  ta.addEventListener('input', () => ctx.edit(`years/${y}.json`, 'reviews', { id, month: m, text: ta.value, deleted: false }, `${y}年${m}月 振り返りを更新`));
+  ta.addEventListener('change', () => ctx.sync.flush());
+  return h('section', { class: 'card m-review' }, h('h3', {}, '今月の振り返り'), ta);
+}
+
 // ---- ui/app.js ----
 // 画面の起動と骨組み（ナビ・保存の状態・場所の切り替え）。build.js の FILES で常に最後に置く
 // 場所はハッシュ：#/home、#/month/<年>/<月>（詳細は ?d=<itemKey>）、#/notes/rule|proverb、#/reviews/<年>、#/search、#/settings
 // 端末の設定 kc.settings ＝ { mode: 'github'|'local', owner, repo, token }、表示の好み kc.view ＝ 'calendar'|'list'
 // 確認用（URL に ?today=YYYY-MM-DD があるときだけ）：今日を差し替える。window.__kc（sync を読む）と window.__kcTestStore（保存先の差し替え）
+
 
 
 
@@ -1535,6 +2248,7 @@ const APP_TITLES = { home: 'ホーム', notes: 'ルール・格言', reviews: '�
 // 画面：{ render(ctx, el, route), update?(ctx, el, route) → 同じ画面の中で済ませたら true }
 const APP_VIEWS = {
   settings: { render: renderSettings },
+  month: { render: renderMonth, update: updateMonth },
 };
 
 function appNavHref(key) {
