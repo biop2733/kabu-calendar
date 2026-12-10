@@ -3,7 +3,7 @@
 // ・臨時：各欄をその場で直す（手入力）。削除は確認を挟む
 // ・臨時の追加：renderAdhocForm。週とカテゴリは select、重要度は ★1〜3 の3つのボタン
 // 入力は打つたびに ctx.edit（すぐ控えに書き、1.5 秒止まったら保存）。欄を離れたら（change）すぐ保存を試みる
-import { h, fmtMd, stars, uiClone, field } from './dom.js';
+import { h, fmtMd, stars, uiClone, field, bindValue } from './dom.js';
 import { newId, parseYmd, weekOfDay } from '../core/util.js';
 import { evalDateRule } from '../core/daterule.js';
 import { alive, pastMemos, upsertTemplateEntry } from '../core/model.js';
@@ -107,7 +107,10 @@ function detailTemplate(ctx, item, onClose, onChanged) {
     onChanged('place');
   });
   date.input.addEventListener('blur', () => ctx.sync.flush());
-  const memo = h('textarea', { class: 'fld', 'data-field': 'memo', rows: 6, value: live ? live.memo || '' : '' });
+  const memo = bindValue(h('textarea', { class: 'fld', 'data-field': 'memo', rows: 6 }), () => {
+    const e = current();
+    return e && !e.deleted ? e.memo || '' : '';
+  });
   memo.addEventListener('input', () => {
     saveEntry({ memo: memo.value }, 'メモ');
     onChanged('memo', memo.value.trim() !== '');
@@ -153,13 +156,14 @@ function detailAdhoc(ctx, item, onClose, onChanged) {
     return rec;
   };
   const e = current();
-  const text = (name, value, tag = 'input') => {
-    const el = h(tag, { class: 'fld', 'data-field': name, value: value || '', ...(tag === 'textarea' ? { rows: name === 'memo' ? 6 : 3 } : { type: 'text' }) });
+  const text = (name, tag = 'input') => {
+    const el = bindValue(h(tag, { class: 'fld', 'data-field': name, ...(tag === 'textarea' ? { rows: name === 'memo' ? 6 : 3 } : { type: 'text' }) }),
+      () => current()[name] || '');
     el.addEventListener('input', () => save({ [name]: el.value }, name === 'memo' ? 'memo' : 'place'));
     el.addEventListener('change', () => ctx.sync.flush());
     return el;
   };
-  const title = text('title', e.title);
+  const title = text('title');
   const week = detailWeekSelect(e.week);
   week.disabled = !!e.date;
   week.addEventListener('change', () => save({ week: Number(week.value) }));
@@ -192,10 +196,10 @@ function detailAdhoc(ctx, item, onClose, onChanged) {
       h('h3', {}, `臨時イベント（${y}年）`),
       field('内容', title),
       h('div', { class: 'd-grid' }, field('日付', date.input, date.hint), field('週（日付が無いとき）', week),
-        field('時期の書き方', text('dateText', e.dateText)), field('カテゴリ', cat)),
+        field('時期の書き方', text('dateText')), field('カテゴリ', cat)),
       h('div', { class: 'fl' }, h('span', { class: 'fl-cap' }, '重要度'), imp),
-      field('相場への影響・注目ポイント', text('impact', e.impact, 'textarea')),
-      field('メモ', text('memo', e.memo, 'textarea'))),
+      field('相場への影響・注目ポイント', text('impact', 'textarea')),
+      field('メモ', text('memo', 'textarea'))),
     h('div', { class: 'btns' },
       h('button', { type: 'button', class: 'btn', 'data-role': 'to-rule', onclick: () => detailToRule(ctx, y, m0, e.title, id, null) }, 'この経験をルールにする'),
       del));

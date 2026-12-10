@@ -5,7 +5,7 @@
 //   時期だけの物はカレンダーの上に帯、日付の無い物はカレンダーの下。日を押すとその日の一覧をカレンダーの下に出す
 // ・週ごとの一覧：PC はエクセルの列の表、スマホはカード。各週に「臨時イベントを追加」
 // ・詳細は PC は一覧の右、スマホは全画面（view-detail.js）。末尾に今月の振り返り
-import { h, clear, fmtMd, stars } from './dom.js';
+import { h, clear, fmtMd, stars, bindValue } from './dom.js';
 import { ymd, weekday, daysInMonth, weekOfDay, parseYmd } from '../core/util.js';
 import { alive, monthItems, placeYear } from '../core/model.js';
 import { renderDetail, renderAdhocForm } from './view-detail.js';
@@ -322,9 +322,11 @@ function monthSelectDay(st, date) {
 function monthReview(st) {
   const { ctx, y, m } = st;
   const id = `rv-${String(m).padStart(2, '0')}`;
-  const yd = ctx.db.years[y];
-  const cur = yd ? alive(yd.reviews).find(r => r.id === id) : null;
-  const ta = h('textarea', { class: 'fld', 'data-role': 'month-review', rows: 4, 'aria-label': '今月の振り返り', value: cur ? cur.text || '' : '' });
+  const ta = bindValue(h('textarea', { class: 'fld', 'data-role': 'month-review', rows: 4, 'aria-label': '今月の振り返り' }), () => {
+    const yd = ctx.db.years[y];
+    const cur = yd ? alive(yd.reviews).find(r => r.id === id) : null;
+    return cur ? cur.text || '' : '';
+  });
   ta.addEventListener('input', () => ctx.edit(`years/${y}.json`, 'reviews', { id, month: m, text: ta.value, deleted: false }, `${y}年${m}月 振り返りを更新`));
   ta.addEventListener('change', () => ctx.sync.flush());
   return h('section', { class: 'card m-review' }, h('h3', {}, '今月の振り返り'), ta);

@@ -50,3 +50,50 @@ export const uiClone = v => JSON.parse(JSON.stringify(v));
 export function field(label, control, hint) {
   return h('label', { class: 'fl' }, h('span', { class: 'fl-cap' }, label), control, hint || null);
 }
+
+// ---- 入力欄とデータを結ぶ ----
+// 打つたびに欄の値をそのまま記録の項目として保存する欄は、いつもデータ（sync.db）の中身を映す。
+// 古い値のまま打ち続けると、読み直し・統合で入った別の端末の文を次の1打で消すため
+// bindValue(el, read)：read() は、いまのデータでその欄に出す文字を返す
+// refreshBound(root)：root の中の結んだ欄のうち、値がデータと違う物をデータの値に差し替える（入力中も）。差し替えた数を返す
+//   フォーカスは保つ。カーソルは、その前の文字が変わっていなければ同じ位置、変わっていれば末尾
+const UI_BOUND = new WeakMap();
+
+export function bindValue(el, read) {
+  UI_BOUND.set(el, read);
+  el.setAttribute('data-bound', '');
+  el.value = uiShownValue(el, read());
+  return el;
+}
+
+// 欄に入れたときに読み出される形（textarea は改行を LF に、1行の input は改行を落とす）にそろえる
+function uiShownValue(el, v) {
+  const probe = document.createElement(el.tagName);
+  if (el.tagName === 'INPUT') probe.type = el.type;
+  probe.value = v === null || v === undefined ? '' : String(v);
+  return probe.value;
+}
+
+export function refreshBound(root) {
+  let n = 0;
+  for (const el of root.querySelectorAll('[data-bound]')) {
+    const read = UI_BOUND.get(el);
+    if (!read) continue;
+    const want = uiShownValue(el, read());
+    const was = el.value;
+    if (want === was) continue;
+    const focused = document.activeElement === el;
+    const { selectionStart: s, selectionEnd: e, scrollTop } = el;
+    el.value = want;
+    if (focused) {
+      if (want.slice(0, e) === was.slice(0, e)) {
+        el.setSelectionRange(s, e);
+        el.scrollTop = scrollTop;
+      } else {
+        el.setSelectionRange(want.length, want.length);
+      }
+    }
+    n++;
+  }
+  return n;
+}

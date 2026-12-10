@@ -2,7 +2,7 @@
 // ・タブでルールと格言を切り替える。一覧は本文・理由（格言は出典）・きっかけのリンク。並びは作った順
 // ・きっかけを押すと、その年・月の詳細を開く。記録が削除印付き・見つからないなら「（削除された記録）」で押せない
 // ・追加は「追加」で確定（本文が空なら足さない）。編集は打つたびに保存。削除は確認を挟む
-import { h, uiClone, field } from './dom.js';
+import { h, uiClone, field, bindValue } from './dom.js';
 import { newId } from '../core/util.js';
 import { alive, placeYear } from '../core/model.js';
 import { monthHash } from './view-month.js';
@@ -95,8 +95,8 @@ function notesCard(ctx, n, K, places, markId, redraw) {
 function notesEditor(ctx, n, K, onClose) {
   const cur = () => ctx.db.master.notes.find(x => x.id === n.id) || n;
   const save = patch => ctx.edit('master.json', 'notes', { ...uiClone(cur()), ...patch }, `${K.name}を更新`);
-  const text = h('textarea', { class: 'fld', 'data-field': 'text', rows: 3, value: n.text || '' });
-  const reason = h('textarea', { class: 'fld', 'data-field': 'reason', rows: 3, value: n.reason || '' });
+  const text = bindValue(h('textarea', { class: 'fld', 'data-field': 'text', rows: 3 }), () => cur().text || '');
+  const reason = bindValue(h('textarea', { class: 'fld', 'data-field': 'reason', rows: 3 }), () => cur().reason || '');
   text.addEventListener('input', () => save({ text: text.value }));
   reason.addEventListener('input', () => save({ reason: reason.value }));
   for (const x of [text, reason]) x.addEventListener('change', () => ctx.sync.flush());

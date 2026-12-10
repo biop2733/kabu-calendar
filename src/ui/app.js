@@ -1,8 +1,9 @@
 // 画面の起動と骨組み（ナビ・保存の状態・場所の切り替え）。build.js の FILES で常に最後に置く
 // 場所はハッシュ：#/home、#/month/<年>/<月>（詳細は ?d=<itemKey>）、#/notes/rule|proverb、#/reviews/<年>、#/search、#/settings
 // 端末の設定 kc.settings ＝ { mode: 'github'|'local', owner, repo, token }、表示の好み kc.view ＝ 'calendar'|'list'
-// 確認用（URL に ?today=YYYY-MM-DD があるときだけ）：今日を差し替える。window.__kc（sync を読む）と window.__kcTestStore（保存先の差し替え）
-import { h, clear } from './dom.js';
+// 今日は画面が前面に戻ったときと 60 秒ごとに計算し直し、日付が替わっていたら描き直す（入力中は欄を離れてから）
+// 確認用（URL に ?today=YYYY-MM-DD があるときだけ）：今日をその日付に固定する。window.__kc（sync を読む・時計を進める）と window.__kcTestStore（保存先の差し替え）
+import { h, clear, refreshBound } from './dom.js';
 import { jstToday, ymd, parseYmd } from '../core/util.js';
 import { makeCal } from '../core/market.js';
 import { createSync } from '../store/sync.js';
@@ -22,15 +23,17 @@ const APP_PC_MQ = window.matchMedia('(min-width: 768px)');
 const APP_QUERY = new URLSearchParams(location.search);
 const APP_TEST = APP_QUERY.has('today');
 
-function appToday() {
-  const q = APP_QUERY.get('today');
-  if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) {
-    const { y, m, d } = parseYmd(q);
-    if (ymd(y, m, d) === q) return q;
-  }
-  return jstToday(new Date());
+const APP_TODAY_EVERY_MS = 60000;
+
+// 'YYYY-MM-DD' として正しい日付ならその文字、違えば null
+function appYmdOrNull(s) {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+  const { y, m, d } = parseYmd(s);
+  return ymd(y, m, d) === s ? s : null;
 }
-const APP_TODAY = appToday();
+let appFixedToday = appYmdOrNull(APP_QUERY.get('today'));   // 確認用：?today= の日付（window.__kc.setToday で進める）
+const appReadToday = () => appFixedToday || jstToday(new Date());
+let appToday = appReadToday();
 
 const APP_NAV = [
   { key: 'home', pc: 'ホーム', sp: 'ホーム' },
@@ -51,7 +54,7 @@ const APP_VIEWS = {
 };
 
 function appNavHref(key) {
-  const { y, m } = parseYmd(APP_TODAY);
+  const { y, m } = parseYmd(appToday);
   return { home: '#/home', month: `#/month/${y}/${m}`, notes: '#/notes/rule', reviews: `#/reviews/${y}`,
     search: '#/search', settings: '#/settings' }[key];
 }
@@ -66,7 +69,7 @@ export function parseRoute(hash) {
 
 // 形の合わない場所は、近い正しい場所に置き換える（null なら正しい）
 function appFixRoute(r) {
-  const { y, m } = parseYmd(APP_TODAY);
+  const { y, m } = parseYmd(appToday);
   const yearOk = s => /^\d{4}$/.test(s || '');
   switch (r.name) {
     case 'home': case 'search': case 'settings':
@@ -190,9 +193,14 @@ let appViewStale = false;
 let appUiQueued = false;
 let appAlertKey = '';
 let appCurrent = null;   // { name, view }
+let appExternal = false;   // 入力欄を別の端末の変更（読み直し・統合）で差し替えた → 知らせを出す
+let appSettled = false;    // 最初の読み込みが終わった
+let appTodayTimer = null;
 
 const appCtx = {
-  today: APP_TODAY,
+  get today() {
+    return appToday;
+  },
   fresh: true,   // 場所が替わって描いた（true）か、同じ場所をデータの変化で描き直した（false）か
 
   get db() {
@@ -306,9 +314,25 @@ function appQueueUi() {
   appUiQueued = true;
   queueMicrotask(() => {
     appUiQueued = false;
+    // データを映す欄（dom.js の bindValue）は入力中でも差し替える。最初の読み込みが終わるまでは、入力中でなければ知らせない
+    if (refreshBound(appEls.main) && (appSettled || appEditing())) appExternal = true;
     appUpdateStatus();
     if (appDataSig() !== appRenderedSig) appRefreshView();
   });
+}
+
+// 今日を計算し直す。日付が替わっていたらナビの行き先を直して描き直す（入力中は欄を離れてから）
+function appCheckToday() {
+  const t = appReadToday();
+  if (t === appToday) return;
+  appToday = t;
+  for (const a of appRoot.querySelectorAll('[data-nav]')) a.setAttribute('href', appNavHref(a.dataset.nav));
+  appRefreshView();
+}
+
+function appArmToday(ms) {
+  if (appTodayTimer !== null) clearInterval(appTodayTimer);
+  appTodayTimer = setInterval(appCheckToday, ms);
 }
 
 function appRetry() {
@@ -324,7 +348,7 @@ function appUpdateStatus() {
   s.textContent = st.state === 'saving' ? '保存中' : st.state === 'unsaved' ? `未保存 ${st.pending}件` : '保存済み';
   s.dataset.state = st.state;
   const noStore = !appLoadSettings();
-  const key = JSON.stringify([noStore, st.lastError, st.pending > 0, st.merged]);
+  const key = JSON.stringify([noStore, st.lastError, st.pending > 0, st.merged, appExternal]);
   if (key === appAlertKey) return;   // 同じ中身なら作り直さない（押しかけのボタンを消さない）
   appAlertKey = key;
   const box = clear(appEls.alerts);
@@ -344,6 +368,13 @@ function appUpdateStatus() {
     box.appendChild(h('div', { class: 'st info', 'data-role': 'merged' }, h('span', {}, '別の端末の内容と統合した'),
       h('button', { type: 'button', class: 'btn small', onclick: () => appSync.ackMerged() }, '閉じる')));
   }
+  if (appExternal) {
+    box.appendChild(h('div', { class: 'st info', 'data-role': 'external-update' }, h('span', {}, '別の端末の変更を反映した'),
+      h('button', { type: 'button', class: 'btn small', onclick: () => {
+        appExternal = false;
+        appUpdateStatus();
+      } }, '閉じる')));
+  }
 }
 
 function appInstallTestHooks() {
@@ -356,9 +387,24 @@ function appInstallTestHooks() {
       appSync.setStore(appStoreFor(appLoadSettings()));
     },
   });
-  window.__kc = { get sync() {
-    return appSync;
-  }, today: APP_TODAY };
+  window.__kc = {
+    get sync() {
+      return appSync;
+    },
+    get today() {
+      return appToday;
+    },
+    // 時計を進める：次に今日を計算し直したとき（前面に戻った・見回り）この日付になる
+    setToday(v) {
+      const t = appYmdOrNull(v);
+      if (!t) throw new Error(`日付が不正: ${v}`);
+      appFixedToday = t;
+    },
+    // 見回りの間隔を替える（確認を速くするため）
+    todayEvery(ms) {
+      appArmToday(ms);
+    },
+  };
 }
 
 function appStart() {
@@ -380,7 +426,12 @@ function appStart() {
   window.addEventListener('pagehide', () => appSync.flush());
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') appSync.flush();
+    else if (document.visibilityState === 'visible') {
+      appCheckToday();
+      if (appLoadSettings()) appSync.refresh();
+    }
   });
+  appArmToday(APP_TODAY_EVERY_MS);
   document.addEventListener('focusout', () => {
     if (!appViewStale) return;
     setTimeout(() => {
@@ -394,6 +445,7 @@ function appStart() {
   });
 
   const ready = () => {
+    appSettled = true;
     document.documentElement.dataset.ready = '1';
   };
   if (settings) appSync.refresh().then(ready, ready);

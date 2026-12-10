@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-I7+EH7oW2mxo1qU/MQc3JXH0bEnjzmaUqpuRctycSCA='; style-src 'unsafe-inline'; connect-src https://api.github.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RRYkgYh0nxWgXcoolK/no7rcXnYM/689l+DGHJIT5c8='; style-src 'unsafe-inline'; connect-src https://api.github.com; img-src data:; base-uri 'none'; form-action 'none'">
 <title>月イベント</title>
 <style>/* ============================================================
    全ツール共通デザイントークン ― 標準デザインテンプレート（業務システム系）
@@ -485,7 +485,7 @@ a.btn{ display:inline-block; text-decoration:none; }
 <div id="app"></div>
 <script>(() => {
 'use strict';
-const APP_VERSION = "2026-12-10 15:01";
+const APP_VERSION = "2026-12-10 15:32";
 // ---- core/util.js ----
 // 日付の土台。日付は 'YYYY-MM-DD' の文字列、計算は Date.UTC で行う（端末の時差に左右されない）
 
@@ -1666,6 +1666,53 @@ function field(label, control, hint) {
   return h('label', { class: 'fl' }, h('span', { class: 'fl-cap' }, label), control, hint || null);
 }
 
+// ---- 入力欄とデータを結ぶ ----
+// 打つたびに欄の値をそのまま記録の項目として保存する欄は、いつもデータ（sync.db）の中身を映す。
+// 古い値のまま打ち続けると、読み直し・統合で入った別の端末の文を次の1打で消すため
+// bindValue(el, read)：read() は、いまのデータでその欄に出す文字を返す
+// refreshBound(root)：root の中の結んだ欄のうち、値がデータと違う物をデータの値に差し替える（入力中も）。差し替えた数を返す
+//   フォーカスは保つ。カーソルは、その前の文字が変わっていなければ同じ位置、変わっていれば末尾
+const UI_BOUND = new WeakMap();
+
+function bindValue(el, read) {
+  UI_BOUND.set(el, read);
+  el.setAttribute('data-bound', '');
+  el.value = uiShownValue(el, read());
+  return el;
+}
+
+// 欄に入れたときに読み出される形（textarea は改行を LF に、1行の input は改行を落とす）にそろえる
+function uiShownValue(el, v) {
+  const probe = document.createElement(el.tagName);
+  if (el.tagName === 'INPUT') probe.type = el.type;
+  probe.value = v === null || v === undefined ? '' : String(v);
+  return probe.value;
+}
+
+function refreshBound(root) {
+  let n = 0;
+  for (const el of root.querySelectorAll('[data-bound]')) {
+    const read = UI_BOUND.get(el);
+    if (!read) continue;
+    const want = uiShownValue(el, read());
+    const was = el.value;
+    if (want === was) continue;
+    const focused = document.activeElement === el;
+    const { selectionStart: s, selectionEnd: e, scrollTop } = el;
+    el.value = want;
+    if (focused) {
+      if (want.slice(0, e) === was.slice(0, e)) {
+        el.setSelectionRange(s, e);
+        el.scrollTop = scrollTop;
+      } else {
+        el.setSelectionRange(want.length, want.length);
+      }
+    }
+    n++;
+  }
+  return n;
+}
+
 // ---- ui/view-settings.js ----
 // 設定（設計書 8.7）。#/settings（?sec=<区画>&year=<年> でその区画へ送り、実日付の入力一覧の年を選ぶ）
 // 区画：connection（保存先）／templates（定例の管理）／categories／schedule（実日付の入力一覧）／holidays（祝日の手直し）／
@@ -2352,7 +2399,10 @@ function detailTemplate(ctx, item, onClose, onChanged) {
     onChanged('place');
   });
   date.input.addEventListener('blur', () => ctx.sync.flush());
-  const memo = h('textarea', { class: 'fld', 'data-field': 'memo', rows: 6, value: live ? live.memo || '' : '' });
+  const memo = bindValue(h('textarea', { class: 'fld', 'data-field': 'memo', rows: 6 }), () => {
+    const e = current();
+    return e && !e.deleted ? e.memo || '' : '';
+  });
   memo.addEventListener('input', () => {
     saveEntry({ memo: memo.value }, 'メモ');
     onChanged('memo', memo.value.trim() !== '');
@@ -2398,13 +2448,14 @@ function detailAdhoc(ctx, item, onClose, onChanged) {
     return rec;
   };
   const e = current();
-  const text = (name, value, tag = 'input') => {
-    const el = h(tag, { class: 'fld', 'data-field': name, value: value || '', ...(tag === 'textarea' ? { rows: name === 'memo' ? 6 : 3 } : { type: 'text' }) });
+  const text = (name, tag = 'input') => {
+    const el = bindValue(h(tag, { class: 'fld', 'data-field': name, ...(tag === 'textarea' ? { rows: name === 'memo' ? 6 : 3 } : { type: 'text' }) }),
+      () => current()[name] || '');
     el.addEventListener('input', () => save({ [name]: el.value }, name === 'memo' ? 'memo' : 'place'));
     el.addEventListener('change', () => ctx.sync.flush());
     return el;
   };
-  const title = text('title', e.title);
+  const title = text('title');
   const week = detailWeekSelect(e.week);
   week.disabled = !!e.date;
   week.addEventListener('change', () => save({ week: Number(week.value) }));
@@ -2437,10 +2488,10 @@ function detailAdhoc(ctx, item, onClose, onChanged) {
       h('h3', {}, `臨時イベント（${y}年）`),
       field('内容', title),
       h('div', { class: 'd-grid' }, field('日付', date.input, date.hint), field('週（日付が無いとき）', week),
-        field('時期の書き方', text('dateText', e.dateText)), field('カテゴリ', cat)),
+        field('時期の書き方', text('dateText')), field('カテゴリ', cat)),
       h('div', { class: 'fl' }, h('span', { class: 'fl-cap' }, '重要度'), imp),
-      field('相場への影響・注目ポイント', text('impact', e.impact, 'textarea')),
-      field('メモ', text('memo', e.memo, 'textarea'))),
+      field('相場への影響・注目ポイント', text('impact', 'textarea')),
+      field('メモ', text('memo', 'textarea'))),
     h('div', { class: 'btns' },
       h('button', { type: 'button', class: 'btn', 'data-role': 'to-rule', onclick: () => detailToRule(ctx, y, m0, e.title, id, null) }, 'この経験をルールにする'),
       del));
@@ -2837,9 +2888,11 @@ function monthSelectDay(st, date) {
 function monthReview(st) {
   const { ctx, y, m } = st;
   const id = `rv-${String(m).padStart(2, '0')}`;
-  const yd = ctx.db.years[y];
-  const cur = yd ? alive(yd.reviews).find(r => r.id === id) : null;
-  const ta = h('textarea', { class: 'fld', 'data-role': 'month-review', rows: 4, 'aria-label': '今月の振り返り', value: cur ? cur.text || '' : '' });
+  const ta = bindValue(h('textarea', { class: 'fld', 'data-role': 'month-review', rows: 4, 'aria-label': '今月の振り返り' }), () => {
+    const yd = ctx.db.years[y];
+    const cur = yd ? alive(yd.reviews).find(r => r.id === id) : null;
+    return cur ? cur.text || '' : '';
+  });
   ta.addEventListener('input', () => ctx.edit(`years/${y}.json`, 'reviews', { id, month: m, text: ta.value, deleted: false }, `${y}年${m}月 振り返りを更新`));
   ta.addEventListener('change', () => ctx.sync.flush());
   return h('section', { class: 'card m-review' }, h('h3', {}, '今月の振り返り'), ta);
@@ -2943,8 +2996,8 @@ function notesCard(ctx, n, K, places, markId, redraw) {
 function notesEditor(ctx, n, K, onClose) {
   const cur = () => ctx.db.master.notes.find(x => x.id === n.id) || n;
   const save = patch => ctx.edit('master.json', 'notes', { ...uiClone(cur()), ...patch }, `${K.name}を更新`);
-  const text = h('textarea', { class: 'fld', 'data-field': 'text', rows: 3, value: n.text || '' });
-  const reason = h('textarea', { class: 'fld', 'data-field': 'reason', rows: 3, value: n.reason || '' });
+  const text = bindValue(h('textarea', { class: 'fld', 'data-field': 'text', rows: 3 }), () => cur().text || '');
+  const reason = bindValue(h('textarea', { class: 'fld', 'data-field': 'reason', rows: 3 }), () => cur().reason || '');
   text.addEventListener('input', () => save({ text: text.value }));
   reason.addEventListener('input', () => save({ reason: reason.value }));
   for (const x of [text, reason]) x.addEventListener('change', () => ctx.sync.flush());
@@ -3134,15 +3187,16 @@ function renderReviews(ctx, el, route) {
   const years = [...new Set([...Object.keys(ctx.db.years).map(Number), ty, ty + 1, y])].filter(Number.isFinite).sort((a, b) => a - b);
   const yearSel = h('select', { class: 'fld', 'data-role': 'year', 'aria-label': '年', value: String(y),
     onchange: e => ctx.go(`#/reviews/${e.target.value}`) }, years.map(v => h('option', { value: v }, `${v}年`)));
-  const yd = ctx.db.years[y];
+  // 年のデータは読み直し・統合で別の物に替わるので、その都度 ctx.db から引く
   const textOf = m => {
+    const yd = ctx.db.years[y];
     const r = yd ? alive(yd.reviews).find(x => x.id === rvId(m)) : null;
     return r ? r.text || '' : '';
   };
   const box = m => {
     const name = m ? `${m}月` : `${y}年の総括`;
-    const ta = h('textarea', { class: 'fld', rows: m ? 3 : 5, 'data-role': m ? 'review' : 'year-review', 'data-month': m || null,
-      'aria-label': name, value: textOf(m) });
+    const ta = bindValue(h('textarea', { class: 'fld', rows: m ? 3 : 5, 'data-role': m ? 'review' : 'year-review', 'data-month': m || null,
+      'aria-label': name }), () => textOf(m));
     ta.addEventListener('input', () => ctx.edit(`years/${y}.json`, 'reviews', { id: rvId(m), month: m, text: ta.value, deleted: false },
       m ? `${y}年${m}月 振り返りを更新` : `${y}年 総括を更新`));
     ta.addEventListener('change', () => ctx.sync.flush());
@@ -3250,7 +3304,8 @@ function findResult(ctx, r, cal, places) {
 // 画面の起動と骨組み（ナビ・保存の状態・場所の切り替え）。build.js の FILES で常に最後に置く
 // 場所はハッシュ：#/home、#/month/<年>/<月>（詳細は ?d=<itemKey>）、#/notes/rule|proverb、#/reviews/<年>、#/search、#/settings
 // 端末の設定 kc.settings ＝ { mode: 'github'|'local', owner, repo, token }、表示の好み kc.view ＝ 'calendar'|'list'
-// 確認用（URL に ?today=YYYY-MM-DD があるときだけ）：今日を差し替える。window.__kc（sync を読む）と window.__kcTestStore（保存先の差し替え）
+// 今日は画面が前面に戻ったときと 60 秒ごとに計算し直し、日付が替わっていたら描き直す（入力中は欄を離れてから）
+// 確認用（URL に ?today=YYYY-MM-DD があるときだけ）：今日をその日付に固定する。window.__kc（sync を読む・時計を進める）と window.__kcTestStore（保存先の差し替え）
 
 
 
@@ -3271,15 +3326,17 @@ const APP_PC_MQ = window.matchMedia('(min-width: 768px)');
 const APP_QUERY = new URLSearchParams(location.search);
 const APP_TEST = APP_QUERY.has('today');
 
-function appToday() {
-  const q = APP_QUERY.get('today');
-  if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) {
-    const { y, m, d } = parseYmd(q);
-    if (ymd(y, m, d) === q) return q;
-  }
-  return jstToday(new Date());
+const APP_TODAY_EVERY_MS = 60000;
+
+// 'YYYY-MM-DD' として正しい日付ならその文字、違えば null
+function appYmdOrNull(s) {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+  const { y, m, d } = parseYmd(s);
+  return ymd(y, m, d) === s ? s : null;
 }
-const APP_TODAY = appToday();
+let appFixedToday = appYmdOrNull(APP_QUERY.get('today'));   // 確認用：?today= の日付（window.__kc.setToday で進める）
+const appReadToday = () => appFixedToday || jstToday(new Date());
+let appToday = appReadToday();
 
 const APP_NAV = [
   { key: 'home', pc: 'ホーム', sp: 'ホーム' },
@@ -3300,7 +3357,7 @@ const APP_VIEWS = {
 };
 
 function appNavHref(key) {
-  const { y, m } = parseYmd(APP_TODAY);
+  const { y, m } = parseYmd(appToday);
   return { home: '#/home', month: `#/month/${y}/${m}`, notes: '#/notes/rule', reviews: `#/reviews/${y}`,
     search: '#/search', settings: '#/settings' }[key];
 }
@@ -3315,7 +3372,7 @@ function parseRoute(hash) {
 
 // 形の合わない場所は、近い正しい場所に置き換える（null なら正しい）
 function appFixRoute(r) {
-  const { y, m } = parseYmd(APP_TODAY);
+  const { y, m } = parseYmd(appToday);
   const yearOk = s => /^\d{4}$/.test(s || '');
   switch (r.name) {
     case 'home': case 'search': case 'settings':
@@ -3439,9 +3496,14 @@ let appViewStale = false;
 let appUiQueued = false;
 let appAlertKey = '';
 let appCurrent = null;   // { name, view }
+let appExternal = false;   // 入力欄を別の端末の変更（読み直し・統合）で差し替えた → 知らせを出す
+let appSettled = false;    // 最初の読み込みが終わった
+let appTodayTimer = null;
 
 const appCtx = {
-  today: APP_TODAY,
+  get today() {
+    return appToday;
+  },
   fresh: true,   // 場所が替わって描いた（true）か、同じ場所をデータの変化で描き直した（false）か
 
   get db() {
@@ -3555,9 +3617,25 @@ function appQueueUi() {
   appUiQueued = true;
   queueMicrotask(() => {
     appUiQueued = false;
+    // データを映す欄（dom.js の bindValue）は入力中でも差し替える。最初の読み込みが終わるまでは、入力中でなければ知らせない
+    if (refreshBound(appEls.main) && (appSettled || appEditing())) appExternal = true;
     appUpdateStatus();
     if (appDataSig() !== appRenderedSig) appRefreshView();
   });
+}
+
+// 今日を計算し直す。日付が替わっていたらナビの行き先を直して描き直す（入力中は欄を離れてから）
+function appCheckToday() {
+  const t = appReadToday();
+  if (t === appToday) return;
+  appToday = t;
+  for (const a of appRoot.querySelectorAll('[data-nav]')) a.setAttribute('href', appNavHref(a.dataset.nav));
+  appRefreshView();
+}
+
+function appArmToday(ms) {
+  if (appTodayTimer !== null) clearInterval(appTodayTimer);
+  appTodayTimer = setInterval(appCheckToday, ms);
 }
 
 function appRetry() {
@@ -3573,7 +3651,7 @@ function appUpdateStatus() {
   s.textContent = st.state === 'saving' ? '保存中' : st.state === 'unsaved' ? `未保存 ${st.pending}件` : '保存済み';
   s.dataset.state = st.state;
   const noStore = !appLoadSettings();
-  const key = JSON.stringify([noStore, st.lastError, st.pending > 0, st.merged]);
+  const key = JSON.stringify([noStore, st.lastError, st.pending > 0, st.merged, appExternal]);
   if (key === appAlertKey) return;   // 同じ中身なら作り直さない（押しかけのボタンを消さない）
   appAlertKey = key;
   const box = clear(appEls.alerts);
@@ -3593,6 +3671,13 @@ function appUpdateStatus() {
     box.appendChild(h('div', { class: 'st info', 'data-role': 'merged' }, h('span', {}, '別の端末の内容と統合した'),
       h('button', { type: 'button', class: 'btn small', onclick: () => appSync.ackMerged() }, '閉じる')));
   }
+  if (appExternal) {
+    box.appendChild(h('div', { class: 'st info', 'data-role': 'external-update' }, h('span', {}, '別の端末の変更を反映した'),
+      h('button', { type: 'button', class: 'btn small', onclick: () => {
+        appExternal = false;
+        appUpdateStatus();
+      } }, '閉じる')));
+  }
 }
 
 function appInstallTestHooks() {
@@ -3605,9 +3690,24 @@ function appInstallTestHooks() {
       appSync.setStore(appStoreFor(appLoadSettings()));
     },
   });
-  window.__kc = { get sync() {
-    return appSync;
-  }, today: APP_TODAY };
+  window.__kc = {
+    get sync() {
+      return appSync;
+    },
+    get today() {
+      return appToday;
+    },
+    // 時計を進める：次に今日を計算し直したとき（前面に戻った・見回り）この日付になる
+    setToday(v) {
+      const t = appYmdOrNull(v);
+      if (!t) throw new Error(`日付が不正: ${v}`);
+      appFixedToday = t;
+    },
+    // 見回りの間隔を替える（確認を速くするため）
+    todayEvery(ms) {
+      appArmToday(ms);
+    },
+  };
 }
 
 function appStart() {
@@ -3629,7 +3729,12 @@ function appStart() {
   window.addEventListener('pagehide', () => appSync.flush());
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') appSync.flush();
+    else if (document.visibilityState === 'visible') {
+      appCheckToday();
+      if (appLoadSettings()) appSync.refresh();
+    }
   });
+  appArmToday(APP_TODAY_EVERY_MS);
   document.addEventListener('focusout', () => {
     if (!appViewStale) return;
     setTimeout(() => {
@@ -3643,6 +3748,7 @@ function appStart() {
   });
 
   const ready = () => {
+    appSettled = true;
     document.documentElement.dataset.ready = '1';
   };
   if (settings) appSync.refresh().then(ready, ready);
