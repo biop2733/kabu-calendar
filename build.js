@@ -21,6 +21,9 @@ export const FILES = [
   'store/github.js',
   'store/local.js',
   'store/sync.js',
+  'ui/dom.js',
+  'ui/view-settings.js',
+  'ui/app.js',
 ];
 
 // build が script の先頭で定義する名前（ソースでは定義しない）

@@ -1,0 +1,1897 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZAtXIKcz1mt9coyYoZX3ZobmgrJ54v2ozAXolhNEUNg='; style-src 'unsafe-inline'; connect-src https://api.github.com; img-src data:; base-uri 'none'; form-action 'none'">
+<title>月イベント</title>
+<style>/* ============================================================
+   全ツール共通デザイントークン ― 標準デザインテンプレート（業務システム系）
+   2026-08-20 ユーザー決定。基本思想は 標準テンプレート。
+   これから外れるのは、そのセッションでユーザーの指示があるときだけ。
+
+   使い方：このファイルをコピーして、単一HTMLの <style> 先頭に貼る。
+           外部参照はしない（オフライン原則）。
+   見本  ：_company/design-core/標準デザインテンプレート.html
+   判断基準：_company/design-pillars.md
+   コントラスト値は「白の上」ではなく【一番濃い淡地の上】で測ってある。
+   ============================================================ */
+:root{
+  /* ── 書体（Webフォント不使用・Windows在庫のみ）───────────── */
+  --sans:"Yu Gothic UI","Meiryo","Hiragino Sans",system-ui,sans-serif;
+  --mono:"Consolas","Courier New",monospace;   /* 型番・コード。数値は tabular-nums と併用 */
+
+  /* ── 文字サイズ：本文UIは整数5段階のみ。中間サイズを作らない ── */
+  --fs-12:12px; --fs-13:13px; --fs-14:14px; --fs-15:15px; --fs-16:16px;
+  --fs-h1:19px; --fs-h2:15px;      /* 見出しは2段だけ別枠で許可 */
+  --fs-num:24px;                   /* KPI の数値 */
+  --lh:1.6;                        /* 日本語の行間下限 */
+
+  /* ── 文字色 3階層。4つ目を作らない ───────────────────────── */
+  --ink:#111827;      /* 本文・数値      白17.74 / 淡地16.0超 */
+  --ink-2:#5A6272;    /* 副文・ラベル    白 6.13 / 淡地 5.32 */
+  --ink-3:#636B78;    /* メタ情報        白 5.38 / 淡地 4.67 ← 白基準で決めると落ちる */
+  --on-fill:#FFFFFF;  /* 塗りの上の文字 */
+
+  /* ── 面 ─────────────────────────────────────────────── */
+  --page:#F1F3F6;     /* ページ地（中性グレー） */
+  --card:#FFFFFF;     /* カード地 */
+  --soft:#E8F1FA;     /* 領域を分ける淡水色ブロック */
+  --card-bd:#D2DDE8;
+
+  /* ── 罫線：構造は罫線で作る。影に頼らない ─────────────────── */
+  --line:#E3E7ED;        /* 装飾罫。1.24（意味を持たせない・測定対象外） */
+  --line-strong:#858E9C; /* 機能境界＝入力枠・ボタン枠。3.31 / グレー地3.32 */
+
+  /* ── 角丸・影・余白 ─────────────────────────────────── */
+  --card-radius:3px; --ctl-radius:3px;   /* 2〜6px。16px超は禁止 */
+  --card-shadow:none;                    /* 影を使わない */
+  --card-pad:11px; --pad-side:16px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px;
+
+  /* ══ 入力欄：出自で色分けする（このデザインの核）═══════════════
+     この6種以外の色を入力欄に使わない。
+     手入力＝人が打つ／自動計算＝読み取り専用／参照値＝マスタ由来。      */
+  --in-manual-bg:#E8F4EA; --in-manual-bd:#558262;   /* 手入力   地上ink15.68 枠3.90 */
+  --in-auto-bg:#EDEFF2;   --in-auto-bd:#7C838D;     /* 自動計算 地上ink-2 5.32 枠3.32 */
+  --in-ref-bg:#E9F0F9;    --in-ref-bd:#5C7EA6;      /* 参照値   地上ink15.46 枠3.67 */
+  --in-req-bd:#B45309;                              /* 必須未入力＝緑地＋2px。赤は使わない */
+  --in-dis-bg:#F0F1F3;    --in-dis-bd:#C9CED5; --in-dis-fg:#656D7A;
+  /* 無効：文字4.62。枠は地の上1.40だが WCAG 1.4.11 が disabled を免除している。
+     薄く見えるのが正しい挙動。これを「コントラスト不足」として直さないこと。 */
+
+  /* ── 状態：塗りつぶしの赤はエラーと削除だけ ─────────────────
+     警告・完了・情報は「淡地＋濃文字＋左3px」。赤の警告力を殺さない。  */
+  --danger:#C81E1E; --danger-hover:#A81818;   /* 塗り＋白抜き 5.74 */
+  --warn:#8A5A00;   --warn-bg:#FDF3D7;        /* 5.36 on 淡地 */
+  --ok:#1B6B36;     --ok-bg:#E3F3E8;          /* 5.70 on 淡地 */
+  --info:#1B4FC0;   --info-bg:#E7EFFA;        /* 6.19 on 淡地 */
+
+  /* ── 役割で色を分ける：青＝ナビ／ティール＝実行 ───────────── */
+  --sb-w:186px;
+  --sb-bg:#1663A8; --sb-fg:#FFFFFF; --sb-muted:#D6E5F4;   /* 青サイドバー 文字6.21 */
+  --sb-active-bg:#0F4E86; --sb-active-fg:#FFFFFF;
+  --sb-radius:0px; --sb-margin:0px; --sb-mark:rgba(255,255,255,.22);
+  --primary:#0E6F68; --primary-hover:#0B5A54;             /* 主要ボタン＝ティール 白字6.01 */
+
+  /* ── タブ：選択中のみ濃青ベタ塗り＋白文字 ───────────────── */
+  --tab-gap:3px; --tab-bg:#FFFFFF; --tab-radius:3px;
+  --tab-on-bg:#0F4E86; --tab-on-fg:#FFFFFF; --tab-on-bd:#0F4E86;
+
+  /* ── 工程パンくず：矢印形。現在位置だけオレンジ ───────────── */
+  --step-bg:#E9EDF2; --step-fg:#5A6272;
+  --step-now-bg:#B45309; --step-now-fg:#FFFFFF;
+
+  /* ── 表 ─────────────────────────────────────────────── */
+  --th-bg:#EDF0F4; --zebra:#FAFBFC;
+
+  /* ── フォーカス ───────────────────────────────────────── */
+  --focus:#1A56DB; --focus-ring:0 0 0 3px rgba(26,86,219,.40);
+  --focus-on-dark:#8FB4FF;    /* 青サイドバー内。6.97 */
+}
+
+/* 印刷：工程表・気流解析は A4 PDF 検証が必須。px を pt/mm に丸ごと差し替える */
+@media print{
+  :root{
+    --page:#FFF; --card:#FFF; --soft:#FFF; --ink:#000; --ink-2:#333; --ink-3:#555;
+    --line:#BBB; --line-strong:#666; --card-bd:#999; --focus-ring:none;
+    --in-manual-bg:#FFF; --in-auto-bg:#EEE; --in-ref-bg:#FFF; --in-dis-bg:#EEE;
+    --fs-12:8pt; --fs-13:8.5pt; --fs-14:9.5pt; --fs-15:10.5pt; --fs-16:12pt;
+    --fs-h2:11pt; --fs-h1:13pt; --lh:1.5;
+    --sp-1:1mm; --sp-2:2mm; --sp-3:3mm; --sp-4:4mm; --sp-5:6mm; --sp-6:8mm;
+    --pad-side:0;                        /* 左右余白は @page 側で取る（二重取り防止） */
+  }
+  @page{ size:A4; margin:12mm 15mm; }
+  html{ print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+  thead{ display:table-header-group; }   /* 改ページ後もヘッダを出す */
+  tr,figure,table{ break-inside:avoid; }
+}
+
+/* 全ツール共通の最低ライン（消さない） */
+body{ font-family:var(--sans); font-size:var(--fs-14); line-height:var(--lh);
+      color:var(--ink); background:var(--page); }
+:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; box-shadow:var(--focus-ring); }
+.num{ font-variant-numeric:tabular-nums; text-align:right; }   /* 数量・金額・寸法 */
+
+/* ── 守ること（削らない）────────────────────────────────────
+   1. 新しい色・寸法・文字サイズは、必ずここに変数を足してから参照する
+   2. 淡色ブロックを #DBE9F6 級まで濃くする場合、その上の文字は ink-2 以上。
+      ink-3 は 4.35 に落ちて AA 未達になる
+   3. 数値を項目ごとに色分けするのは不採用。装飾で色を増やさない
+   4. 禁止：紫〜藍のグラデーション／グラデーション文字／光る枠／ガラス風
+      （backdrop-filter）／絵文字アイコン／角丸16px超／影の多重掛け
+   ────────────────────────────────────────────────────── */
+
+/* ============================================================
+   ここから月イベントの画面の CSS（上は design-tokens.css の写し。直さない）
+   ============================================================ */
+:root{
+  --sb-hover:rgba(255,255,255,.10);   /* 青サイドバー・下のタブの hover（見本と同じ） */
+  --tabbar-h:52px;                    /* スマホの下のタブの高さ */
+  --detail-w:380px;                   /* PC の詳細パネルの幅 */
+}
+*{ box-sizing:border-box; }
+html,body{ margin:0; }
+a{ color:var(--info); }
+h1{ font-size:var(--fs-h1); margin:0; line-height:1.3; letter-spacing:.01em; }
+h2{ font-size:var(--fs-h2); margin:0 0 8px; line-height:1.4; }
+h3{ font-size:var(--fs-14); margin:0 0 4px; line-height:1.4; }
+button{ font-family:var(--sans); }
+
+/* ── 骨組み：PC（幅 768px 以上）。左に青のサイドバー ── */
+.shell.pc{ display:grid; grid-template-columns:var(--sb-w) minmax(0,1fr); min-height:100vh; }
+.sb{ background:var(--sb-bg); color:var(--sb-fg); padding:14px 10px; position:sticky; top:0; height:100vh; overflow:auto; }
+.sb-brand{ font-size:var(--fs-14); font-weight:700; padding:2px 4px 10px; margin-bottom:6px; white-space:nowrap;
+  border-bottom:1px solid var(--sb-mark); }
+.sb-nav{ display:flex; flex-direction:column; gap:2px; }
+.sb-nav a{ display:block; color:var(--sb-fg); text-decoration:none; font-size:var(--fs-13); padding:7px 8px; border-radius:var(--ctl-radius); }
+.sb-nav a:hover{ background:var(--sb-hover); }
+.sb-nav a[aria-current="page"]{ background:var(--sb-active-bg); color:var(--sb-active-fg); font-weight:700; }
+.sb-nav a:focus-visible,.tabbar a:focus-visible{ outline:2px solid var(--focus-on-dark); outline-offset:-2px; box-shadow:none; }
+.body{ min-width:0; display:flex; flex-direction:column; }
+.top{ display:flex; align-items:center; gap:10px; padding:10px var(--pad-side) 8px; border-bottom:1px solid var(--line); }
+.top h1{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.save-state{ font-size:var(--fs-13); color:var(--ink-2); white-space:nowrap; padding:2px 8px; border-left:3px solid transparent;
+  border-radius:var(--ctl-radius); }
+.save-state[data-state="unsaved"]{ background:var(--warn-bg); color:var(--warn); border-left-color:var(--warn); font-weight:700; }
+.alerts{ display:flex; flex-direction:column; gap:6px; padding:8px var(--pad-side) 0; }
+.alerts:empty{ display:none; }
+.view{ padding:12px var(--pad-side) 20px; min-width:0; }
+
+/* ── 骨組み：スマホ。上にヘッダー（右に設定）、下にタブ5つ ── */
+.shell.sp{ min-height:100vh; padding-bottom:var(--tabbar-h); }
+.shell.sp .top{ position:sticky; top:0; z-index:10; background:var(--card); padding:8px 12px; gap:8px; }
+.shell.sp .top h1{ font-size:var(--fs-16); }
+.shell.sp .top [data-nav="settings"]{ font-size:var(--fs-13); font-weight:700; color:var(--ink); text-decoration:none; white-space:nowrap;
+  padding:4px 10px; border:1px solid var(--line-strong); border-radius:var(--ctl-radius); background:var(--card); }
+.shell.sp .top [data-nav="settings"][aria-current="page"]{ background:var(--tab-on-bg); border-color:var(--tab-on-bd); color:var(--tab-on-fg); }
+.shell.sp .alerts{ padding:8px 12px 0; }
+.shell.sp .view{ padding:10px 12px 16px; }
+.tabbar{ position:fixed; left:0; right:0; bottom:0; z-index:10; height:var(--tabbar-h); display:flex; flex-direction:row; background:var(--sb-bg); }
+.tabbar a{ flex:1 1 0; display:flex; align-items:center; justify-content:center; color:var(--sb-fg); text-decoration:none; font-size:var(--fs-13); }
+.tabbar a:hover{ background:var(--sb-hover); }
+.tabbar a[aria-current="page"]{ background:var(--sb-active-bg); color:var(--sb-active-fg); font-weight:700; }
+.shell.sp input,.shell.sp select,.shell.sp textarea{ font-size:var(--fs-16); }   /* iPhone で入力時に拡大されない */
+
+/* ── 共通の部品 ── */
+.card{ background:var(--card); border:1px solid var(--card-bd); border-radius:var(--card-radius); padding:var(--card-pad); }
+.stack{ display:flex; flex-direction:column; gap:10px; }
+.btns{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.btn{ font-family:var(--sans); font-size:var(--fs-14); font-weight:700; line-height:1.4; padding:6px 14px; border-radius:var(--ctl-radius);
+  cursor:pointer; border:1px solid var(--line-strong); background:var(--card); color:var(--ink); }
+.btn:hover{ background:var(--soft); }
+.btn.primary{ background:var(--primary); border-color:var(--primary); color:var(--on-fill); }
+.btn.primary:hover{ background:var(--primary-hover); border-color:var(--primary-hover); }
+.btn.del{ background:var(--danger); border-color:var(--danger); color:var(--on-fill); }
+.btn.del:hover{ background:var(--danger-hover); border-color:var(--danger-hover); }
+.btn.small{ font-size:var(--fs-13); padding:2px 10px; }
+.btn:disabled{ background:var(--in-dis-bg); border-color:var(--in-dis-bd); color:var(--in-dis-fg); cursor:not-allowed; }
+.btn:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+
+/* 入力欄：既定は手入力（緑）。定例から来た値は .ref（青）。この6種のほかの色を使わない */
+.fld{ width:100%; font-family:var(--sans); font-size:var(--fs-14); line-height:1.5; padding:5px 7px; border-radius:var(--ctl-radius);
+  border:1px solid var(--in-manual-bd); background:var(--in-manual-bg); color:var(--ink); }
+.fld.ref{ background:var(--in-ref-bg); border-color:var(--in-ref-bd); }
+.fld.auto{ background:var(--in-auto-bg); border-color:var(--in-auto-bd); color:var(--ink-2); }
+.fld.req{ border:2px solid var(--in-req-bd); padding:4px 6px; }
+.fld.err{ background:var(--danger); border-color:var(--danger); color:var(--on-fill); font-weight:700; }
+.fld:disabled{ background:var(--in-dis-bg); border-color:var(--in-dis-bd); color:var(--in-dis-fg); cursor:not-allowed; }
+.fld:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; }
+textarea.fld{ resize:vertical; min-height:5.5em; }
+div.fld{ min-height:2.1em; white-space:pre-wrap; overflow-wrap:anywhere; }
+.fl{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+.fl-cap{ font-size:var(--fs-12); color:var(--ink-2); font-weight:700; }
+.hint{ font-size:var(--fs-12); color:var(--ink-2); line-height:1.45; }
+.hint.req{ color:var(--in-req-bd); font-weight:700; }
+.hint.err{ color:var(--danger); font-weight:700; }
+.radios{ display:flex; gap:6px 18px; flex-wrap:wrap; margin-bottom:8px; }
+.radio{ display:flex; align-items:center; gap:6px; cursor:pointer; }
+
+/* 状態表示：塗りの赤はエラーだけ。警告・完了・情報は淡地＋濃文字＋左3px */
+.st{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:6px 9px; border-radius:var(--ctl-radius); font-size:var(--fs-13);
+  line-height:1.5; border-left:3px solid transparent; }
+.st.err{ background:var(--danger); color:var(--on-fill); border-left-color:var(--danger-hover); font-weight:700; }
+.st.err a{ color:var(--on-fill); }
+.st.warn{ background:var(--warn-bg); color:var(--warn); border-left-color:var(--warn); }
+.st.ok{ background:var(--ok-bg); color:var(--ok); border-left-color:var(--ok); }
+.st.info{ background:var(--info-bg); color:var(--info); border-left-color:var(--info); }
+.st .btn.small{ margin-left:auto; }
+
+/* ── 設定 ── */
+.settings{ max-width:880px; }
+.settings .btns{ margin:10px 0 8px; }
+.form-grid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px 12px; }
+.shell.sp .form-grid{ grid-template-columns:minmax(0,1fr); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>(() => {
+'use strict';
+const APP_VERSION = "2026-12-10 14:17";
+// ---- core/util.js ----
+// 日付の土台。日付は 'YYYY-MM-DD' の文字列、計算は Date.UTC で行う（端末の時差に左右されない）
+
+const DAY_MS = 86400000;
+const JST_MS = 9 * 3600000;
+
+const pad2 = n => String(n).padStart(2, '0');
+
+// 月・日のはみ出しは Date.UTC と同じく繰り上げる（例：ymd(2026, 2, 29) → '2026-03-01'）
+function ymd(y, m, d) {
+  const t = new Date(Date.UTC(y, m - 1, d));
+  return `${String(t.getUTCFullYear()).padStart(4, '0')}-${pad2(t.getUTCMonth() + 1)}-${pad2(t.getUTCDate())}`;
+}
+
+function parseYmd(s) {
+  const [y, m, d] = String(s).split('-').map(Number);
+  return { y, m, d };
+}
+
+const utcOf = s => {
+  const { y, m, d } = parseYmd(s);
+  return Date.UTC(y, m - 1, d);
+};
+
+function addDays(s, n) {
+  return new Date(utcOf(s) + n * DAY_MS).toISOString().slice(0, 10);
+}
+
+// 0＝日〜6＝土
+function weekday(s) {
+  return new Date(utcOf(s)).getUTCDay();
+}
+
+function daysInMonth(y, m) {
+  return new Date(Date.UTC(y, m, 0)).getUTCDate();
+}
+
+// 日本時間の今日
+function jstToday(now) {
+  return new Date(now.getTime() + JST_MS).toISOString().slice(0, 10);
+}
+
+// ISO 日時 → 日本時間の 'YYYY-MM-DD HH:MM'。読めなければ ''
+function fmtJst(iso) {
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return '';
+  return new Date(t + JST_MS).toISOString().slice(0, 16).replace('T', ' ');
+}
+
+// '<prefix>-<時刻の36進>-<乱数4桁の36進>'
+function newId(prefix, now = new Date(), rand = Math.random) {
+  const r = Math.floor(rand() * 36 ** 4).toString(36).padStart(4, '0');
+  return `${prefix}-${now.getTime().toString(36)}-${r}`;
+}
+
+// 1〜7日＝第1週／8〜14日＝第2週／15〜21日＝第3週／22日〜月末＝第4週
+function weekOfDay(d) {
+  return d <= 7 ? 1 : d <= 14 ? 2 : d <= 21 ? 3 : 4;
+}
+
+// ---- core/holidays.js ----
+// 日本の祝日（現行の祝日法。2020年以降の日付を前提にする）
+// 外部のデータは読まない。法改正・臨時の祝日は overrides（master.json の holidayOverrides）で手直しする
+
+
+// その月の第n月曜
+function nthMonday(y, m, n) {
+  const first = (1 - weekday(ymd(y, m, 1)) + 7) % 7 + 1;
+  return ymd(y, m, first + 7 * (n - 1));
+}
+
+// 春分日・秋分日（1980〜2099年に当てはまる式）
+function equinoxDay(y, base) {
+  return Math.floor(base + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
+}
+
+// 日付 → 祝日名（日付の昇順）
+function jpHolidays(year, overrides = []) {
+  const y = year;
+  const base = [
+    [ymd(y, 1, 1), '元日'],
+    [nthMonday(y, 1, 2), '成人の日'],
+    [ymd(y, 2, 11), '建国記念の日'],
+    [ymd(y, 2, 23), '天皇誕生日'],
+    [ymd(y, 3, equinoxDay(y, 20.8431)), '春分の日'],
+    [ymd(y, 4, 29), '昭和の日'],
+    [ymd(y, 5, 3), '憲法記念日'],
+    [ymd(y, 5, 4), 'みどりの日'],
+    [ymd(y, 5, 5), 'こどもの日'],
+    [nthMonday(y, 7, 3), '海の日'],
+    [ymd(y, 8, 11), '山の日'],
+    [nthMonday(y, 9, 3), '敬老の日'],
+    [ymd(y, 9, equinoxDay(y, 23.2488)), '秋分の日'],
+    [nthMonday(y, 10, 2), 'スポーツの日'],
+    [ymd(y, 11, 3), '文化の日'],
+    [ymd(y, 11, 23), '勤労感謝の日'],
+  ];
+  const shuku = new Map(base);           // 国民の祝日
+  const all = new Map(base);
+  // 振替休日：日曜の祝日の後で、最初の祝日でない日
+  for (const [d] of base) {
+    if (weekday(d) !== 0) continue;
+    let s = addDays(d, 1);
+    while (shuku.has(s)) s = addDays(s, 1);
+    all.set(s, '振替休日');
+  }
+  // 国民の休日：前後の日が祝日で、自身は祝日でない日
+  for (const [d] of base) {
+    const mid = addDays(d, 1);
+    if (!all.has(mid) && shuku.has(addDays(d, 2))) all.set(mid, '国民の休日');
+  }
+  // 手直しは最後に当てる。削除印付き・別の年の物は効かない
+  for (const o of overrides || []) {
+    if (!o || o.deleted || typeof o.date !== 'string' || !o.date.startsWith(`${y}-`)) continue;
+    if (o.action === 'add') all.set(o.date, o.name || '休日');
+    else if (o.action === 'remove') all.delete(o.date);
+  }
+  return new Map([...all].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)));
+}
+
+// ---- core/market.js ----
+// 東証の営業日。休業日は 土日・日本の祝日（振替休日・国民の休日を含む）・12/31〜1/3
+
+
+
+const YEAR_END = ['12-31', '01-01', '01-02', '01-03'];
+
+function makeCal(overrides) {
+  const byYear = new Map();   // 年 → 祝日の Map（年ごとに1回だけ計算する）
+  const holidaysOf = y => {
+    if (!byYear.has(y)) byYear.set(y, jpHolidays(y, overrides || []));
+    return byYear.get(y);
+  };
+  const holidayName = s => holidaysOf(Number(s.slice(0, 4))).get(s) ?? null;
+  const closed = s => {
+    const w = weekday(s);
+    return w === 0 || w === 6 || YEAR_END.includes(s.slice(5)) || holidayName(s) !== null;
+  };
+  // その日が営業日ならそのまま。休業日なら前（prev）／次（next）の営業日。none はずらさない
+  const shift = (s, dir) => {
+    if (dir !== 'prev' && dir !== 'next') return s;
+    const step = dir === 'prev' ? -1 : 1;
+    let t = s;
+    while (closed(t)) t = addDays(t, step);
+    return t;
+  };
+  // 営業日で n 日進める（負なら戻る）
+  const addBD = (s, n) => {
+    const step = n < 0 ? -1 : 1;
+    let t = s;
+    for (let left = Math.abs(n); left > 0;) {
+      t = addDays(t, step);
+      if (!closed(t)) left--;
+    }
+    return t;
+  };
+  return { holidayName, closed, shift, addBD };
+}
+
+// ---- core/daterule.js ----
+// 日付の決め方（dateRule）。設計書 6.6
+// kind: rule（規則）／scheduled（公表日程。guess は目安の規則）／period（時期だけ）
+
+
+const SHIFTS = ['prev', 'next', 'none'];
+const isInt = v => Number.isInteger(v);
+
+// 規則 R のその月の日付（ずらす前）。営業日で数える形（lastBD・firstBD）は最初から営業日になる
+function ruleDates(rule, y, m, cal) {
+  const dim = daysInMonth(y, m);
+  switch (rule.type) {
+    case 'nthWeekday': {
+      if (rule.n === -1) {
+        const last = dim - (weekday(ymd(y, m, dim)) - rule.weekday + 7) % 7;
+        return [ymd(y, m, last)];
+      }
+      const day = 1 + (rule.weekday - weekday(ymd(y, m, 1)) + 7) % 7 + 7 * (rule.n - 1);
+      return day <= dim ? [ymd(y, m, day)] : [];   // 第n曜日がその月に無ければ空
+    }
+    case 'days':
+      return rule.days.filter(x => x >= 1 && x <= dim).map(x => ymd(y, m, x));
+    case 'lastBD':
+      return [cal.addBD(cal.shift(ymd(y, m, dim), 'prev'), -(rule.back || 0))];
+    case 'firstBD':
+      return [cal.addBD(cal.shift(ymd(y, m, 1), 'next'), rule.forward || 0)];
+    default:
+      return [];
+  }
+}
+
+// shift が効くのは nthWeekday と days だけ
+function ruleToDates(rule, shift, y, m, cal) {
+  const raw = ruleDates(rule, y, m, cal);
+  const moved = rule.type === 'nthWeekday' || rule.type === 'days' ? raw.map(s => cal.shift(s, shift || 'none')) : raw;
+  return [...new Set(moved)];
+}
+
+function evalDateRule(dateRule, year, month, cal) {
+  const none = { kind: 'none', dates: [], period: null };
+  if (validateDateRule(dateRule) !== null) return none;
+  if (dateRule.kind === 'rule') return { kind: 'fixed', dates: ruleToDates(dateRule.rule, dateRule.shift, year, month, cal), period: null };
+  if (dateRule.kind === 'scheduled') {
+    if (!dateRule.guess) return none;
+    return { kind: 'guess', dates: ruleToDates(dateRule.guess, dateRule.shift, year, month, cal), period: null };
+  }
+  // period：月末で切る
+  const dim = daysInMonth(year, month);
+  const to = Math.min(dateRule.to, dim);
+  return { kind: 'period', dates: [], period: { from: Math.min(dateRule.from, to), to } };
+}
+
+// 検査はタスク9の変換スクリプト（tools/convert_xlsx.py の validate_date_rule）と同じ決まり
+// ・知らないキー・欠けたキーは誤り（shift は rule と scheduled で必須。scheduled の guess はキーが要り、null は可）
+// ・days は 1〜31 の整数で重複なし、back・forward は 0〜31 の整数
+const R_FIELDS = { nthWeekday: ['n', 'weekday'], days: ['days'], lastBD: ['back'], firstBD: ['forward'] };
+const BD_MAX = 31;   // lastBD.back・firstBD.forward の上限（1か月の日数を超えない）
+const isPlainObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+function keyErrors(obj, allowed, where) {
+  const errs = [];
+  const missing = allowed.filter(k => !Object.hasOwn(obj, k));
+  const extra = Object.keys(obj).filter(k => !allowed.includes(k));
+  if (missing.length) errs.push(`${where} に ${missing.join('・')} が無い`);
+  if (extra.length) errs.push(`${where} に知らないキー ${extra.join('・')}`);
+  return errs;
+}
+
+function ruleErrors(rule, where) {
+  if (!isPlainObj(rule)) return [`${where}（規則）がオブジェクトでない`];
+  const fields = Object.hasOwn(R_FIELDS, rule.type) ? R_FIELDS[rule.type] : null;
+  if (!fields) return [`${where}.type が不正: ${rule.type}`];
+  const errs = keyErrors(rule, ['type', ...fields], where);
+  if (rule.type === 'nthWeekday') {
+    if ('n' in rule && !(isInt(rule.n) && ((rule.n >= 1 && rule.n <= 5) || rule.n === -1))) errs.push(`${where}.n は 1〜5 か -1（最終）`);
+    if ('weekday' in rule && !(isInt(rule.weekday) && rule.weekday >= 0 && rule.weekday <= 6)) errs.push(`${where}.weekday は 0（日）〜6（土）`);
+  } else if (rule.type === 'days') {
+    if ('days' in rule) {
+      const ds = rule.days;
+      if (!Array.isArray(ds) || ds.length === 0) errs.push(`${where}.days に日を1つ以上入れる`);
+      else if (!ds.every(x => isInt(x) && x >= 1 && x <= 31)) errs.push(`${where}.days は 1〜31 の整数`);
+      else if (new Set(ds).size !== ds.length) errs.push(`${where}.days に重複`);
+    }
+  } else {
+    const f = fields[0];
+    if (f in rule && !(isInt(rule[f]) && rule[f] >= 0 && rule[f] <= BD_MAX)) errs.push(`${where}.${f} は 0〜${BD_MAX} の整数`);
+  }
+  return errs;
+}
+
+const shiftErrors = dr => ('shift' in dr && !SHIFTS.includes(dr.shift) ? ['shift は prev／next／none'] : []);
+
+function dateRuleErrors(dr) {
+  if (!isPlainObj(dr)) return ['日付の決め方（dateRule）が無い'];
+  switch (dr.kind) {
+    case 'rule':
+      return [...keyErrors(dr, ['kind', 'rule', 'shift'], 'dateRule'), ...('rule' in dr ? ruleErrors(dr.rule, 'rule') : []), ...shiftErrors(dr)];
+    case 'scheduled':
+      return [...keyErrors(dr, ['kind', 'guess', 'shift'], 'dateRule'), ...(dr.guess != null ? ruleErrors(dr.guess, '目安（guess）') : []), ...shiftErrors(dr)];
+    case 'period': {
+      const errs = keyErrors(dr, ['kind', 'from', 'to'], 'dateRule');
+      let ok = true;
+      for (const k of ['from', 'to']) {
+        if (k in dr && !(isInt(dr[k]) && dr[k] >= 1 && dr[k] <= 31)) {
+          errs.push(`${k} は 1〜31 の整数`);
+          ok = false;
+        }
+      }
+      if (ok && 'from' in dr && 'to' in dr && dr.from > dr.to) errs.push('from が to より大きい');
+      return errs;
+    }
+    default:
+      return [`kind が不正: ${dr.kind}`];
+  }
+}
+
+// 正しければ null、誤りなら理由（複数あれば「／」でつなぐ）
+function validateDateRule(dateRule) {
+  const errs = dateRuleErrors(dateRule);
+  return errs.length ? errs.join('／') : null;
+}
+
+// ---- core/model.js ----
+// 並べる位置と月の組み立て。設計書 6.3・6.4
+// db = { master: MasterDoc, years: { [year]: YearDoc } }
+
+
+
+function emptyMaster() {
+  return { schema: 1, categories: [], templates: [], notes: [], holidayOverrides: [] };
+}
+
+function emptyYear(year) {
+  return { schema: 1, year, entries: [], reviews: [] };
+}
+
+// 削除印の無い物
+function alive(list) {
+  return (list || []).filter(x => x && !x.deleted);
+}
+
+function currentWeek(today) {
+  const { y, m, d } = parseYmd(today);
+  return { year: y, month: m, week: weekOfDay(d) };
+}
+
+// 12月第4週の次は翌年1月第1週
+function nextWeek({ year, month, week }) {
+  if (week < 4) return { year, month, week: week + 1 };
+  return month < 12 ? { year, month: month + 1, week: 1 } : { year: year + 1, month: 1, week: 1 };
+}
+
+const isAdhoc = e => e.templateId == null || e.templateId === '';
+
+// 日付がその年の中にあれば日付から、無ければ（または年の外なら）持っている month・week から
+function placeOf(year, date, month, week) {
+  if (date && date.startsWith(`${year}-`)) {
+    const p = parseYmd(date);
+    return { month: p.m, week: weekOfDay(p.d) };
+  }
+  return { month, week };
+}
+
+function templateItem(year, t, entry, cal) {
+  let date = null;
+  let dates = [];
+  let dateKind = 'none';
+  let period = null;
+  if (entry && entry.date) {
+    date = entry.date;
+    dates = [entry.date];
+    dateKind = 'entered';
+  } else {
+    const r = evalDateRule(t.dateRule, year, t.month, cal);
+    period = r.period;
+    dates = r.dates;
+    date = dates[0] || null;   // 複数の日付を持つ物は最初の日付で位置を決める
+    dateKind = r.kind === 'period' ? 'period' : dates.length ? r.kind : 'none';
+  }
+  const pos = placeOf(year, date, t.month, t.week);
+  return {
+    key: `t:${t.id}`, year, month: pos.month, week: pos.week, date, dates, dateKind, period,
+    template: t, entry: entry || null,
+    title: entry && entry.title ? entry.title : t.title,   // 記録は作った時点の定例名を控える
+    categoryId: t.categoryId, importance: t.importance, impact: t.impact, dateText: t.dateText,
+    memo: entry ? entry.memo || '' : '',
+  };
+}
+
+function adhocItem(year, e) {
+  const date = e.date || null;
+  const pos = placeOf(year, date, e.month, e.week);
+  return {
+    key: `a:${e.id}`, year, month: pos.month, week: pos.week, date, dates: date ? [date] : [],
+    dateKind: date ? 'entered' : 'none', period: null, template: null, entry: e,
+    title: e.title, categoryId: e.categoryId, importance: e.importance, impact: e.impact, dateText: e.dateText,
+    memo: e.memo || '',
+  };
+}
+
+// 月 → 週 → 日付（無い物は後ろ）→ 定例の order → 臨時は作った順（記録の並び順）
+function compareItems(a, b, seq) {
+  if (a.month !== b.month) return a.month - b.month;
+  if (a.week !== b.week) return a.week - b.week;
+  if (a.date && b.date && a.date !== b.date) return a.date < b.date ? -1 : 1;
+  if (!a.date !== !b.date) return a.date ? -1 : 1;
+  if (!a.template !== !b.template) return a.template ? -1 : 1;
+  if (a.template) {
+    const d = (a.template.order ?? 0) - (b.template.order ?? 0);
+    if (d) return d;
+    return a.template.id < b.template.id ? -1 : a.template.id > b.template.id ? 1 : 0;
+  }
+  return seq.get(a.entry) - seq.get(b.entry);
+}
+
+// その年の全項目。定例は active か、その年に記録がある物
+function placeYear(db, year, cal) {
+  const yd = db.years[year];
+  const entries = alive(yd && yd.entries);
+  const byTemplate = new Map();
+  for (const e of entries) if (!isAdhoc(e) && !byTemplate.has(e.templateId)) byTemplate.set(e.templateId, e);
+  const items = [];
+  for (const t of alive(db.master.templates)) {
+    const entry = byTemplate.get(t.id);
+    if (t.active || entry) items.push(templateItem(year, t, entry, cal));
+  }
+  const seq = new Map();
+  entries.filter(isAdhoc).forEach((e, i) => {
+    seq.set(e, i);
+    items.push(adhocItem(year, e));
+  });
+  return items.sort((a, b) => compareItems(a, b, seq));
+}
+
+function monthItems(db, year, month, cal) {
+  return placeYear(db, year, cal).filter(i => i.month === month);
+}
+
+function weekItems(db, { year, month, week }, cal) {
+  return monthItems(db, year, month, cal).filter(i => i.week === week);
+}
+
+const pastYears = (db, before) => Object.keys(db.years || {}).map(Number).filter(y => y < before).sort((a, b) => b - a);
+
+// 去年の今ごろ：過去の同じ月・週で、メモのある物だけ。新しい年から max 年分
+function pastSameWeek(db, { year, month, week }, cal, max = 5) {
+  const out = [];
+  for (const y of pastYears(db, year)) {
+    if (out.length >= max) break;
+    const items = weekItems(db, { year: y, month, week }, cal).filter(i => i.memo.trim() !== '');
+    if (items.length) out.push({ year: y, items });
+  }
+  return out;
+}
+
+// ある定例への過去のメモ（新しい年から）
+function pastMemos(db, templateId, beforeYear) {
+  const out = [];
+  for (const y of pastYears(db, beforeYear)) {
+    const e = alive(db.years[y].entries).find(x => x.templateId === templateId);
+    if (e && (e.memo || '').trim() !== '') out.push({ year: y, date: e.date || '', memo: e.memo });
+  }
+  return out;
+}
+
+// 定例への記録を作るか直す。id は e-<定例id>。updatedAt は付けない（同期側が付ける）
+// 削除印付きの記録が残っていたら、それを新しく作り直す（同じ id を2件にしない）
+function upsertTemplateEntry(yearDoc, template, patch) {
+  const id = `e-${template.id}`;
+  const fresh = { templateId: template.id, date: '', title: template.title, memo: '', deleted: false };
+  let e = yearDoc.entries.find(x => x.id === id);
+  if (!e) {
+    e = { id, ...fresh };
+    yearDoc.entries.push(e);
+  } else if (e.deleted) {
+    Object.assign(e, fresh);
+  }
+  Object.assign(e, patch, { id, templateId: template.id });
+  return e;
+}
+
+// 公表日程で active の定例のうち、その年の date が空の数
+function unscheduledCount(db, year) {
+  const yd = db.years[year];
+  const dated = new Set(alive(yd && yd.entries).filter(e => !isAdhoc(e) && e.date).map(e => e.templateId));
+  return alive(db.master.templates)
+    .filter(t => t.active && t.dateRule && t.dateRule.kind === 'scheduled' && !dated.has(t.id)).length;
+}
+
+// ---- core/merge.js ----
+// 2台の端末の変更の統合。設計書 7 章「統合の決まり」
+// base＝前回読んだ（保存した）版、local＝手元、remote＝取り直した版。集合ごとに id で突き合わせる
+// ・「変えた」＝base の同じ id の updatedAt と違う（base に無ければ新規＝変えた）
+// ・片方だけが変えた → 変えた側／どちらも変えていない → remote
+// ・両方が変えた → 項目ごとに見る。片方だけが変えた項目はその側、両方が変えた項目は updatedAt の新しい方
+//   文章の項目は両方を残す（新しい方を本文、古い方を【別の端末の内容 …】に続けて末尾へ）。片方の文が空なら付け足さない
+//   片方が削除・片方が編集 → 削除を取り消す。統合した記録の updatedAt は now（remote と同じ中身になったときは remote のまま）
+
+
+const MG_TEXT_FIELDS = { notes: ['text', 'reason'], entries: ['memo'], reviews: ['text'] };
+const mgClone = v => (v == null ? v : JSON.parse(JSON.stringify(v)));
+const mgSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const mgStr = v => (v == null ? '' : String(v));
+
+// 文章の項目。older は古い方の記録（見出しの時刻に使う）
+function mgText(bv, lv, rv, localNewer, older) {
+  const b = mgStr(bv), l = mgStr(lv), r = mgStr(rv);
+  if (l === r || l === b) return { value: rv, merged: false };
+  if (r === b) return { value: lv, merged: false };
+  if (l === '') return { value: rv, merged: false };
+  if (r === '') return { value: lv, merged: false };
+  const [body, tail] = localNewer ? [l, r] : [r, l];
+  return { value: `${body}\n\n【別の端末の内容 ${fmtJst(older.updatedAt)}】\n${tail}`, merged: true };
+}
+
+function mgRecord(b, l, r, coll, now) {
+  const lChanged = !b || l.updatedAt !== b.updatedAt;
+  const rChanged = !b || r.updatedAt !== b.updatedAt;
+  if (!lChanged) return { rec: r, merged: false };
+  if (!rChanged) return { rec: l, merged: false };
+  const localNewer = mgStr(l.updatedAt) > mgStr(r.updatedAt);   // 同じ時刻なら remote を新しい方とみなす
+  const older = localNewer ? r : l;
+  const texts = MG_TEXT_FIELDS[coll] || [];
+  const out = {};
+  let merged = false;
+  for (const k of new Set([...Object.keys(r), ...Object.keys(l)])) {
+    let v;
+    if (k === 'id' || k === 'updatedAt') v = r[k];
+    else if (k === 'deleted') v = Boolean(l.deleted && r.deleted);   // 片方が編集していれば削除を取り消す
+    else if (texts.includes(k)) {
+      const t = mgText(b ? b[k] : undefined, l[k], r[k], localNewer, older);
+      v = t.value;
+      merged = merged || t.merged;
+    } else if (mgSame(l[k], r[k]) || (b && mgSame(l[k], b[k]))) v = r[k];
+    else if (b && mgSame(r[k], b[k])) v = l[k];
+    else v = localNewer ? l[k] : r[k];
+    if (v !== undefined) out[k] = v;
+  }
+  if (mgSame(out, r)) return { rec: r, merged: false };
+  out.updatedAt = now;
+  return { rec: out, merged };
+}
+
+function mgList(bl, ll, rl, coll, now) {
+  const byId = list => {
+    const m = new Map();
+    for (const x of Array.isArray(list) ? list : []) if (x && x.id != null && !m.has(x.id)) m.set(x.id, x);
+    return m;
+  };
+  const bm = byId(bl);
+  const lm = byId(ll);
+  const seen = new Set();
+  const list = [];
+  let merged = false;
+  // remote の並び → local にだけある物を local の並びで後ろへ
+  for (const r of Array.isArray(rl) ? rl : []) {
+    if (!r || r.id == null) { list.push(r); continue; }
+    if (seen.has(r.id)) continue;
+    seen.add(r.id);
+    const l = lm.get(r.id);
+    if (!l) { list.push(r); continue; }
+    const m = mgRecord(bm.get(r.id), l, r, coll, now);
+    merged = merged || m.merged;
+    list.push(m.rec);
+  }
+  for (const l of lm.values()) {
+    if (seen.has(l.id)) continue;
+    seen.add(l.id);
+    list.push(l);
+  }
+  return { list, merged };
+}
+
+// Doc は MasterDoc か YearDoc。配列の項目は集合として統合し、それ以外（schema・year）は remote の値
+function mergeDocs(base, local, remote, now) {
+  const b = mgClone(base) || {};
+  const l = mgClone(local) || {};
+  const r = mgClone(remote) || {};
+  const doc = {};
+  let textMerged = false;
+  for (const k of new Set([...Object.keys(r), ...Object.keys(l)])) {
+    if (Array.isArray(r[k]) || Array.isArray(l[k])) {
+      const m = mgList(b[k], l[k], r[k], k, now);
+      doc[k] = m.list;
+      textMerged = textMerged || m.merged;
+    } else {
+      doc[k] = k in r ? r[k] : l[k];
+    }
+  }
+  return { doc, textMerged };
+}
+
+// ---- core/search.js ----
+// 検索（設計書 8.6）。NFKC＋小文字にそろえて部分一致。空白で区切った語をすべて含む物だけ
+// 並び：定例（月・週・order）→ 年の新しい順に 記録・臨時（月の並び）→ 振り返り（月順）→ ルール・格言（createdAt 順）
+
+
+const srNorm = s => String(s ?? '').normalize('NFKC').toLowerCase();
+const SR_SNIPPET_LEN = 80;
+
+// 最初に当たった項目から、当たった所の前後を1行で切り出す（改行は空白にする）
+function srSnippet(fields, terms) {
+  for (const f of fields) {
+    const flat = String(f ?? '').replace(/\s+/g, ' ').trim();
+    if (!flat) continue;
+    const norm = srNorm(flat);
+    const at = Math.min(...terms.map(t => norm.indexOf(t)).filter(i => i >= 0));
+    if (!Number.isFinite(at)) continue;
+    const start = Math.max(0, Math.min(at - 20, flat.length - SR_SNIPPET_LEN));
+    const body = flat.slice(start, start + SR_SNIPPET_LEN);
+    return (start > 0 ? '…' : '') + body + (start + SR_SNIPPET_LEN < flat.length ? '…' : '');
+  }
+  return '';
+}
+
+const srHit = (fields, terms) => {
+  const hay = srNorm(fields.map(f => f ?? '').join('\n'));
+  return terms.every(t => hay.includes(t));
+};
+
+// filters = { year?, minImportance?, categoryId?, type? }
+function searchAll(db, query, filters = {}, cal) {
+  const terms = srNorm(query).split(/\s+/).filter(Boolean);
+  if (!terms.length) return [];
+  const f = filters || {};
+  const out = [];
+  const add = (r, fields, importance, categoryId) => {
+    if (f.type && r.type !== f.type) return;
+    if (f.year != null && r.year !== f.year) return;
+    if (f.minImportance != null && !(importance >= f.minImportance)) return;
+    if (f.categoryId != null && categoryId !== f.categoryId) return;
+    if (!srHit(fields, terms)) return;
+    out.push({ type: r.type, year: r.year, month: r.month, title: r.title, snippet: srSnippet(fields, terms),
+      itemKey: r.itemKey ?? null, noteId: r.noteId ?? null });
+  };
+
+  const templates = alive(db.master.templates).slice()
+    .sort((a, b) => a.month - b.month || a.week - b.week || (a.order ?? 0) - (b.order ?? 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  for (const t of templates) {
+    add({ type: 'template', year: null, month: t.month, title: t.title, itemKey: `t:${t.id}` },
+      [t.title, t.impact, t.dateText], t.importance, t.categoryId);
+  }
+
+  const years = Object.keys(db.years || {}).map(Number).filter(y => f.year == null || y === f.year).sort((a, b) => b - a);
+  for (const y of years) {
+    for (const it of placeYear(db, y, cal)) {
+      if (!it.entry) continue;
+      if (it.template) {
+        add({ type: 'entry', year: y, month: it.month, title: it.title, itemKey: it.key }, [it.memo, it.title], it.importance, it.categoryId);
+      } else {
+        add({ type: 'adhoc', year: y, month: it.month, title: it.title, itemKey: it.key },
+          [it.memo, it.title, it.impact, it.dateText], it.importance, it.categoryId);
+      }
+    }
+    const reviews = alive(db.years[y].reviews).slice().sort((a, b) => a.month - b.month);
+    for (const rv of reviews) {
+      const title = rv.month ? `${y}年${rv.month}月の振り返り` : `${y}年の総括`;
+      add({ type: 'review', year: y, month: rv.month, title }, [rv.text], null, null);
+    }
+  }
+
+  const notes = alive(db.master.notes).slice().sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0));
+  for (const n of notes) {
+    add({ type: 'note', year: null, month: null, title: String(n.text ?? '').split('\n')[0], noteId: n.id }, [n.text, n.reason], null, null);
+  }
+  return out;
+}
+
+// ---- core/export.js ----
+// 書き出し（設計書 2 章 31）。JSON は削除印付きも含む全部、CSV は削除印付きを除いて Excel で読める形
+// CSV：先頭に BOM、行の区切りは CRLF。カンマ・引用符・改行を含むセルは "…" で包み、" は "" にする（セルの中の改行は \n のまま）
+
+
+
+const CSV_BOM = '﻿';
+const EX_KIND = { rule: 'ルール', proverb: '格言' };
+
+const csvCell = v => {
+  const s = v == null ? '' : String(v);
+  return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+};
+const csvText = (header, rows) => CSV_BOM + [header, ...rows].map(r => r.map(csvCell).join(',') + '\r\n').join('');
+const exStars = n => (Number.isInteger(n) && n >= 1 && n <= 3 ? '★'.repeat(n) : '');
+const exYears = db => Object.keys(db.years || {}).map(Number).sort((a, b) => a - b);
+const exCatName = (db, id) => {
+  const c = (db.master.categories || []).find(x => x.id === id);
+  return c ? c.name : '';
+};
+
+function exportJson(db) {
+  return JSON.stringify({ master: db.master, years: db.years }, null, 2);
+}
+
+// 予定と記録：年ごとの記録（定例への記録・臨時）を年の順・月の並びで。記録の無い定例は年を空欄にして最後に
+function csvEvents(db, cal) {
+  const rows = [];
+  const recorded = new Set();
+  for (const y of exYears(db)) {
+    for (const it of placeYear(db, y, cal)) {
+      if (!it.entry) continue;
+      if (it.template) recorded.add(it.template.id);
+      const entered = it.dateKind === 'entered';
+      let guess = '';
+      if (!entered && it.period) guess = `${ymd(y, it.month, it.period.from)}〜${ymd(y, it.month, it.period.to)}`;
+      else if (!entered) guess = it.dates.join('・');
+      rows.push([y, it.month, it.week, entered ? it.date : '', guess, it.template ? '定例' : '臨時',
+        exCatName(db, it.categoryId), it.title, it.impact, exStars(it.importance), it.memo]);
+    }
+  }
+  const rest = alive(db.master.templates).filter(t => !recorded.has(t.id))
+    .sort((a, b) => a.month - b.month || a.week - b.week || (a.order ?? 0) - (b.order ?? 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  for (const t of rest) rows.push(['', t.month, t.week, '', '', '定例', exCatName(db, t.categoryId), t.title, t.impact, exStars(t.importance), '']);
+  return csvText(['年', '月', '週', '実日付', '目安日', '種別', 'カテゴリ', '内容', '影響', '重要度', 'メモ'], rows);
+}
+
+// きっかけ（記録へのリンク）→「2025年8月 名前」。削除印付き・見つからない記録は出さない
+function exLinkLabel(db, link) {
+  const yd = db.years && db.years[link.year];
+  const e = yd && alive(yd.entries).find(x => x.id === link.entryId);
+  if (!e) return null;
+  const t = e.templateId ? (db.master.templates || []).find(x => x.id === e.templateId) : null;
+  let month = e.month;
+  if (e.date && e.date.startsWith(`${link.year}-`)) month = Number(e.date.slice(5, 7));
+  else if (t) month = t.month;
+  const name = e.title || (t ? t.title : '');
+  return `${link.year}年${month}月 ${name}`;
+}
+
+function csvNotes(db) {
+  const notes = alive(db.master.notes).slice().sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0));
+  const rows = notes.map(n => [EX_KIND[n.kind] || n.kind, n.text, n.reason,
+    (n.links || []).map(l => exLinkLabel(db, l)).filter(Boolean).join(' / ')]);
+  return csvText(['種別', '本文', '理由／出典', 'きっかけ'], rows);
+}
+
+// 年の総括は月 0
+function csvReviews(db) {
+  const rows = [];
+  for (const y of exYears(db)) {
+    for (const rv of alive(db.years[y].reviews).slice().sort((a, b) => a.month - b.month)) rows.push([y, rv.month, rv.text]);
+  }
+  return csvText(['年', '月', '本文'], rows);
+}
+
+// ---- core/daily.js ----
+// 今日の1件（ホームのルール・格言）。日が替わると次の1件になる
+
+
+
+// 削除印の無い物を createdAt 順（同じなら id 順）に並べ、(1970-01-01 からの日数 + offset) % 件数 番目
+function pickDaily(notes, today, offset = 0) {
+  const list = alive(notes).slice().sort((a, b) =>
+    (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  if (!list.length) return null;
+  const { y, m, d } = parseYmd(today);
+  const days = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+  const n = list.length;
+  return list[(((days + offset) % n) + n) % n];
+}
+
+// ---- store/github.js ----
+// GitHub の contents API で読み書きする保存先。通信先は https://api.github.com だけ
+// Store = { list(dir), get(path), put(path, text, sha|null, message) }
+// ・list はファイルだけを返す（フォルダは出さない）。フォルダが無ければ []、ファイルが無ければ get は null
+// ・409・422＝conflict、401・403＝auth、fetch 自体の失敗＝network、ほか＝other
+class StoreError extends Error {
+  constructor(kind, status = null, message = '') {
+    super(message || `保存先のエラー（${kind}${status ? ` ${status}` : ''}）`);
+    this.name = 'StoreError';
+    this.kind = kind;
+    this.status = status;
+  }
+}
+
+function b64encodeUtf8(text) {
+  const bytes = new TextEncoder().encode(String(text));
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+// GitHub が返す改行入りの base64 も読む
+function b64decodeUtf8(b64) {
+  const bin = atob(String(b64).replace(/\s+/g, ''));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder('utf-8').decode(bytes);
+}
+
+const GH_API = 'https://api.github.com';
+const ghKind = status => (status === 409 || status === 422 ? 'conflict' : status === 401 || status === 403 ? 'auth' : 'other');
+
+function createGithubStore({ owner, repo, token, fetchFn = fetch }) {
+  const encPath = p => String(p || '').split('/').filter(Boolean).map(encodeURIComponent).join('/');
+  const urlOf = p => `${GH_API}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encPath(p)}`;
+  const baseHeaders = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+
+  async function call(p, method, extra = {}) {
+    try {
+      return await fetchFn(urlOf(p), { method, cache: 'no-store', ...extra, headers: { ...baseHeaders, ...(extra.headers || {}) } });
+    } catch (e) {
+      throw new StoreError('network', null, `通信できない（${e && e.message ? e.message : e}）`);
+    }
+  }
+  async function readJson(res) {
+    try {
+      return await res.json();
+    } catch {
+      throw new StoreError('other', res.status, '応答を読めない');
+    }
+  }
+  const failOf = res => new StoreError(ghKind(res.status), res.status, `GitHub の応答 ${res.status}`);
+
+  return {
+    async list(dir) {
+      const res = await call(dir, 'GET');
+      if (res.status === 404) return [];
+      if (!res.ok) throw failOf(res);
+      const j = await readJson(res);
+      if (!Array.isArray(j)) return [];
+      return j.filter(x => x && x.type === 'file').map(x => ({ name: x.name, path: x.path, sha: x.sha }));
+    },
+    async get(path) {
+      const res = await call(path, 'GET');
+      if (res.status === 404) return null;
+      if (!res.ok) throw failOf(res);
+      const j = await readJson(res);
+      if (!j || Array.isArray(j) || j.type !== 'file') return null;
+      // 1MB を超えるファイルは content が空で encoding が none になる（このツールのファイルはそこまで大きくならない）
+      if (j.encoding !== 'base64' || typeof j.content !== 'string') throw new StoreError('other', res.status, `${path} が大きすぎて読めない`);
+      try {
+        return { sha: j.sha, text: b64decodeUtf8(j.content) };
+      } catch {
+        throw new StoreError('other', res.status, `${path} の中身を読めない`);
+      }
+    },
+    async put(path, text, sha, message) {
+      const payload = { message: String(message || '更新'), content: b64encodeUtf8(text) };
+      if (sha) payload.sha = sha;
+      const res = await call(path, 'PUT', { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      if (!res.ok) throw failOf(res);
+      const j = await readJson(res);
+      if (!j || !j.content || !j.content.sha) throw new StoreError('other', res.status, '保存後の版（sha）が返らない');
+      return { sha: j.content.sha };
+    },
+  };
+}
+
+// ---- store/local.js ----
+// 端末の中だけに保存する保存先（ローカル保存モード・試験用）。GitHub と同じ Store の形
+// キー kc.local:<path> に {sha, text}。sha は書くたびに変え、合わなければ conflict（ローカルでもぶつかりを試せる）
+
+
+
+const LOCAL_PREFIX = 'kc.local:';
+
+function createLocalStore(storage) {
+  const readOne = path => {
+    const raw = storage.getItem(LOCAL_PREFIX + path);
+    if (raw == null) return null;
+    try {
+      const v = JSON.parse(raw);
+      return v && typeof v.sha === 'string' && typeof v.text === 'string' ? v : null;
+    } catch {
+      return null;
+    }
+  };
+  const allPaths = () => {
+    const out = [];
+    for (let i = 0; i < storage.length; i++) {
+      const k = storage.key(i);
+      if (k && k.startsWith(LOCAL_PREFIX)) out.push(k.slice(LOCAL_PREFIX.length));
+    }
+    return out;
+  };
+
+  return {
+    async list(dir) {
+      const pre = dir ? `${String(dir).replace(/\/+$/, '')}/` : '';
+      return allPaths().filter(p => p.startsWith(pre) && !p.slice(pre.length).includes('/')).sort()
+        .map(p => ({ name: p.slice(pre.length), path: p, sha: (readOne(p) || {}).sha }))
+        .filter(x => x.sha);
+    },
+    async get(path) {
+      const v = readOne(path);
+      return v ? { sha: v.sha, text: v.text } : null;
+    },
+    async put(path, text, sha) {
+      const cur = readOne(path);
+      if ((cur ? cur.sha : null) !== (sha || null)) throw new StoreError('conflict', 409, `${path} の版が合わない`);
+      let next = newId('l');
+      while (cur && next === cur.sha) next = newId('l');
+      try {
+        storage.setItem(LOCAL_PREFIX + path, JSON.stringify({ sha: next, text: String(text) }));
+      } catch (e) {
+        throw new StoreError('other', null, `端末に保存できない（${e && e.message ? e.message : e}）`);
+      }
+      return { sha: next };
+    },
+  };
+}
+
+// ---- store/sync.js ----
+// 同期：端末の控え（localStorage）と保存先（GitHub／ローカル）のあいだを取り持つ。設計書 7 章
+// ・入力はすぐ控え（kc.pending.v1）に書き、入力が止まって 1500ms 後に保存する（1ファイル1コミット）
+// ・保存先の版が進んでいたら（conflict）、取り直して統合し、保存し直す（3回まで）
+// ・保存できないとき（鍵切れ・オフライン）は控えに残し、次の保存（flush・次の入力）で送る
+// 控え：kc.cache.v1 ＝ { [path]: { sha, doc } }（最後に読んだ・保存した版＝統合の base）
+//       kc.pending.v1 ＝ { [path]: { doc, labels: string[] } }（まだ保存していない版）
+
+
+
+const SYNC_CACHE_KEY = 'kc.cache.v1';
+const SYNC_PENDING_KEY = 'kc.pending.v1';
+const SYNC_DELAY_MS = 1500;
+const SYNC_MAX_RETRY = 3;
+const SYNC_YEAR_PATH = /^years\/(\d{4})\.json$/;
+const syncClone = v => JSON.parse(JSON.stringify(v));
+const syncText = doc => `${JSON.stringify(doc, null, 2)}\n`;
+const syncDedupe = list => [...new Set(list)];
+const syncIsPath = p => p === 'master.json' || SYNC_YEAR_PATH.test(p);
+const syncIsObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+// 失敗の種類。conflict を3回超えた・中身が読めないなどは other
+const syncErrKind = e => (e && (e.kind === 'auth' || e.kind === 'network') ? e.kind : 'other');
+
+function createSync({ store, storage, now = () => new Date().toISOString(), setTimer = setTimeout, clearTimer = clearTimeout, onChange = () => {} }) {
+  let cur = store;
+  let cache = {};                // path → { sha, doc }（base。画面には渡さない）
+  const shown = {};              // path → cache の写し（画面が読む）
+  const pend = {};               // path → { doc, labels, sending, seq }
+  const inflight = new Map();    // path → 保存中の Promise
+  const rerun = new Set();       // 保存中に flush が来た path
+  const saveErr = new Map();     // path → 'auth'|'network'|'other'
+  let loadErr = null;
+  let keepErr = null;            // 控えに書けなかった
+  let merged = false;
+  let timer = null;
+  const db = { master: emptyMaster(), years: {} };
+
+  const blankDoc = path => (path === 'master.json' ? emptyMaster() : emptyYear(Number(path.match(SYNC_YEAR_PATH)[1])));
+  const labelsOf = p => syncDedupe([...p.sending, ...p.labels]);
+
+  function rebuild() {
+    const view = path => (pend[path] ? pend[path].doc : shown[path] || null);
+    db.master = view('master.json') || emptyMaster();
+    const years = {};
+    for (const path of new Set([...Object.keys(shown), ...Object.keys(pend)])) {
+      const m = path.match(SYNC_YEAR_PATH);
+      if (m && view(path)) years[Number(m[1])] = view(path);
+    }
+    db.years = years;
+  }
+
+  function setCache(path, sha, doc) {
+    cache[path] = { sha, doc };
+    shown[path] = syncClone(doc);
+  }
+
+  function persist() {
+    try {
+      storage.setItem(SYNC_CACHE_KEY, JSON.stringify(cache));
+      const out = {};
+      for (const [path, p] of Object.entries(pend)) out[path] = { doc: p.doc, labels: labelsOf(p) };
+      if (Object.keys(out).length) storage.setItem(SYNC_PENDING_KEY, JSON.stringify(out));
+      else storage.removeItem(SYNC_PENDING_KEY);
+      keepErr = null;
+    } catch {
+      keepErr = 'other';
+    }
+  }
+
+  function changed() {
+    persist();
+    rebuild();
+    onChange();
+  }
+
+  function loadCached() {
+    const read = key => {
+      try {
+        const v = JSON.parse(storage.getItem(key));
+        return syncIsObj(v) ? v : {};
+      } catch {
+        return {};
+      }
+    };
+    const c = read(SYNC_CACHE_KEY);
+    const pp = read(SYNC_PENDING_KEY);
+    cache = {};
+    for (const k of Object.keys(shown)) delete shown[k];
+    for (const k of Object.keys(pend)) delete pend[k];
+    for (const [path, v] of Object.entries(c)) {
+      if (syncIsPath(path) && syncIsObj(v) && syncIsObj(v.doc)) setCache(path, typeof v.sha === 'string' ? v.sha : null, v.doc);
+    }
+    for (const [path, v] of Object.entries(pp)) {
+      if (!syncIsPath(path) || !syncIsObj(v) || !syncIsObj(v.doc)) continue;
+      const labels = Array.isArray(v.labels) ? syncDedupe(v.labels.filter(x => typeof x === 'string')) : [];
+      pend[path] = { doc: v.doc, labels, sending: [], seq: 0 };
+    }
+    rebuild();
+    onChange();
+    return Object.keys(cache).length + Object.keys(pend).length > 0;
+  }
+
+  // 一覧の sha が控えと違うファイルだけを取り直す。未保存分があるファイルは統合し、最後に保存する
+  async function refresh() {
+    try {
+      const [root, years] = await Promise.all([cur.list(''), cur.list('years')]);
+      const listed = [];
+      for (const f of root) if (f.name === 'master.json') listed.push(['master.json', f.sha]);
+      for (const f of years) if (/^\d{4}\.json$/.test(f.name)) listed.push([`years/${f.name}`, f.sha]);
+      const targets = listed.filter(([path, sha]) => !inflight.has(path) && !(cache[path] && cache[path].sha === sha));
+      const got = await Promise.all(targets.map(([path]) => cur.get(path).then(g => [path, g])));
+      let bad = null;
+      for (const [path, g] of got) {
+        if (!g || inflight.has(path)) continue;
+        let remote;
+        try {
+          remote = JSON.parse(g.text);
+        } catch {
+          bad = 'other';
+          continue;
+        }
+        const p = pend[path];
+        if (p) {
+          const m = mergeDocs(cache[path] ? cache[path].doc : null, p.doc, remote, now());
+          p.doc = m.doc;
+          if (m.textMerged) merged = true;
+        }
+        setCache(path, g.sha, remote);
+      }
+      loadErr = bad;
+    } catch (e) {
+      loadErr = syncErrKind(e);
+    }
+    changed();
+    if (!loadErr && Object.keys(pend).length) await flush();
+  }
+
+  function edit(path, collection, record, label) {
+    if (!syncIsPath(path)) throw new Error(`保存先のパスが不正: ${path}`);
+    let p = pend[path];
+    if (!p) {
+      p = { doc: syncClone(cache[path] ? cache[path].doc : blankDoc(path)), labels: [], sending: [], seq: 0 };
+      pend[path] = p;
+    }
+    if (!Array.isArray(p.doc[collection])) p.doc[collection] = [];
+    const list = p.doc[collection];
+    const rec = { ...syncClone(record), updatedAt: now() };
+    const i = list.findIndex(x => x && x.id === rec.id);
+    if (i >= 0) list[i] = rec;
+    else list.push(rec);
+    if (label && !p.labels.includes(label)) p.labels.push(label);
+    p.seq++;
+    if (timer !== null) clearTimer(timer);
+    timer = setTimer(() => {
+      timer = null;
+      return flush();
+    }, SYNC_DELAY_MS);
+    changed();
+    return syncClone(rec);
+  }
+
+  // 1ファイルを保存する。保存できたら true
+  async function saveFile(path) {
+    const p = pend[path];
+    if (!p) return true;
+    p.sending = labelsOf(p);
+    p.labels = [];
+    const seq0 = p.seq;
+    const message = p.sending.length > 1 ? `${p.sending[0]} ほか${p.sending.length - 1}件` : p.sending[0] || `${path} を更新`;
+    let doc = syncClone(p.doc);
+    let sha = cache[path] ? cache[path].sha : null;
+    try {
+      for (let retry = 0; ; retry++) {
+        try {
+          const res = await cur.put(path, syncText(doc), sha, message);
+          setCache(path, res.sha, doc);
+          p.sending = [];
+          if (p.seq === seq0 && pend[path] === p) delete pend[path];
+          saveErr.delete(path);
+          changed();
+          return true;
+        } catch (e) {
+          if (!e || e.kind !== 'conflict' || retry >= SYNC_MAX_RETRY) throw e;
+        }
+        // 他の端末が先に保存していた → 取り直して統合し、保存し直す
+        const g = await cur.get(path);
+        if (g) {
+          const remote = JSON.parse(g.text);
+          const m = mergeDocs(cache[path] ? cache[path].doc : null, doc, remote, now());
+          if (m.textMerged) merged = true;
+          // 保存中に来た入力は、統合した版の上に載せ直す
+          p.doc = p.seq === seq0 ? syncClone(m.doc) : mergeDocs(doc, p.doc, m.doc, now()).doc;
+          doc = m.doc;
+          sha = g.sha;
+          setCache(path, g.sha, remote);
+        } else {
+          sha = null;
+        }
+        changed();
+      }
+    } catch (e) {
+      saveErr.set(path, syncErrKind(e));
+      p.labels = labelsOf(p);
+      p.sending = [];
+      changed();
+      return false;
+    }
+  }
+
+  // 同じファイルの保存は同時に1つまで。保存中に来た分は、終わってから次の保存に回す
+  function saveOne(path) {
+    if (inflight.has(path)) {
+      rerun.add(path);
+      return inflight.get(path);
+    }
+    const job = (async () => {
+      let ok = false;
+      try {
+        ok = await saveFile(path);
+      } finally {
+        inflight.delete(path);
+      }
+      const again = rerun.delete(path);
+      if (again && ok && pend[path]) await saveOne(path);
+      else onChange();
+    })();
+    inflight.set(path, job);
+    onChange();
+    return job;
+  }
+
+  function flush() {
+    if (timer !== null) {
+      clearTimer(timer);
+      timer = null;
+    }
+    return Promise.all(Object.keys(pend).map(saveOne)).then(() => undefined);
+  }
+
+  function status() {
+    const files = Object.values(pend);
+    const pending = files.reduce((n, p) => n + Math.max(1, labelsOf(p).length), 0);
+    const state = inflight.size ? 'saving' : files.length ? 'unsaved' : 'saved';
+    const lastError = saveErr.size ? [...saveErr.values()][0] : loadErr || keepErr || null;
+    return { state, pending, lastError, merged };
+  }
+
+  return {
+    db,
+    loadCached,
+    refresh,
+    edit,
+    flush,
+    setStore(s) {
+      cur = s;
+      onChange();
+    },
+    status,
+    ackMerged() {
+      merged = false;
+      onChange();
+    },
+  };
+}
+
+// ---- ui/dom.js ----
+// 画面の部品。利用者の文字は必ず文字のノード（createTextNode）・value で入れる（innerHTML などは使わない）
+
+
+// h('div', { class: 'x', 'data-role': 'y', onclick: fn }, '文字', 子要素, [配列も可])
+// ・on で始まる関数はイベント。value・checked は子を入れた後にプロパティで入れる（select でも効くように）
+// ・null・undefined・false の属性と子は飛ばす。true の属性は空文字で付ける
+function h(tag, attrs, ...children) {
+  const el = document.createElement(tag);
+  const late = [];
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+    else if (k === 'value' || k === 'checked') late.push([k, v]);
+    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else el.setAttribute(k, v === true ? '' : String(v));
+  }
+  uiAppend(el, children);
+  for (const [k, v] of late) el[k] = k === 'value' ? String(v) : !!v;
+  return el;
+}
+
+function uiAppend(el, children) {
+  for (const c of children) {
+    if (c === null || c === undefined || c === false) continue;
+    if (Array.isArray(c)) uiAppend(el, c);
+    else el.appendChild(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+}
+
+function clear(el) {
+  while (el.firstChild) el.removeChild(el.firstChild);
+  return el;
+}
+
+const UI_WD = ['日', '月', '火', '水', '木', '金', '土'];
+
+// '2026-03-13' → '3/13(金)'
+function fmtMd(date) {
+  const { m, d } = parseYmd(date);
+  return `${m}/${d}(${UI_WD[weekday(date)]})`;
+}
+
+function stars(n) {
+  return '★'.repeat(Math.max(0, Math.min(3, Number(n) || 0)));
+}
+
+const uiClone = v => JSON.parse(JSON.stringify(v));
+
+// ラベル＋入力欄の組（縦に積む）
+function field(label, control, hint) {
+  return h('label', { class: 'fl' }, h('span', { class: 'fl-cap' }, label), control, hint || null);
+}
+
+// ---- ui/view-settings.js ----
+// 設定（設計書 8.7）。この版は接続の欄だけ
+// ctx.settings() → 今の設定、ctx.applySettings(next) → 'saved'|'switched'|'cancel'、ctx.testConnection(s) → { kind, text }、ctx.clearToken()
+
+
+function renderSettings(ctx, el) {
+  ctx.setTitle('設定');
+  el.appendChild(h('div', { class: 'stack settings' }, setConnection(ctx)));
+}
+
+function setConnection(ctx) {
+  const cur = ctx.settings();
+  const mk = (name, type, value) => h('input', { class: 'fld', type, 'data-field': name, value: value || '',
+    autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+  const owner = mk('owner', 'text', cur && cur.owner);
+  const repo = mk('repo', 'text', cur && cur.repo);
+  const token = mk('token', 'password', cur && cur.token);
+  const radio = (value, label) => h('label', { class: 'radio' },
+    h('input', { type: 'radio', name: 'kc-mode', 'data-field': 'mode', value, checked: (cur ? cur.mode : 'github') === value }), label);
+  const modes = [radio('github', 'GitHub'), radio('local', 'この端末だけ（ローカル保存モード）')];
+  const result = h('div', { 'data-role': 'conn-result', 'aria-live': 'polite' });
+  const testBtn = h('button', { type: 'button', class: 'btn', 'data-role': 'conn-test' }, '接続テスト');
+  const saveBtn = h('button', { type: 'button', class: 'btn primary', 'data-role': 'conn-save' }, 'この設定で使う');
+  const clearBtn = h('button', { type: 'button', class: 'btn', 'data-role': 'token-clear' }, 'この端末から鍵を消す');
+
+  const mode = () => (modes[1].querySelector('input').checked ? 'local' : 'github');
+  const show = (kind, text) => {
+    result.className = text ? `st ${kind}` : '';
+    result.textContent = text;
+  };
+  const syncMode = () => {
+    const local = mode() === 'local';
+    for (const x of [owner, repo, token, testBtn, clearBtn]) x.disabled = local;
+    for (const x of [owner, repo, token]) x.classList.remove('req');
+  };
+  // GitHub のときは3つとも要る。欠けた欄に印を付けて false
+  const read = () => {
+    if (mode() === 'local') return { mode: 'local' };
+    const s = { mode: 'github', owner: owner.value.trim(), repo: repo.value.trim(), token: token.value.trim() };
+    let ok = true;
+    for (const [x, v] of [[owner, s.owner], [repo, s.repo], [token, s.token]]) {
+      x.classList.toggle('req', !v);
+      if (!v) ok = false;
+    }
+    if (!ok) show('warn', 'ユーザー名・リポジトリ名・鍵を入れる');
+    return ok ? s : null;
+  };
+
+  for (const m of modes) m.querySelector('input').addEventListener('change', () => {
+    syncMode();
+    show('', '');
+  });
+  for (const x of [owner, repo, token]) x.addEventListener('input', () => x.classList.toggle('req', false));
+  testBtn.addEventListener('click', async () => {
+    const s = read();
+    if (!s) return;
+    show('info', '確かめている');
+    const r = await ctx.testConnection(s);
+    show(r.kind, r.text);
+  });
+  saveBtn.addEventListener('click', async () => {
+    const s = read();
+    if (!s) return;
+    const r = await ctx.applySettings(s);
+    if (r === 'cancel') return;
+    show('ok', r === 'switched' ? '保存先を切り替えた' : '設定を保存した');
+  });
+  clearBtn.addEventListener('click', () => {
+    if (!confirm('この端末から鍵を消す？')) return;
+    ctx.clearToken();
+    token.value = '';
+    show('ok', '鍵を消した');
+  });
+  syncMode();
+
+  return h('section', { class: 'card', 'data-section': 'connection' },
+    h('h2', {}, '保存先'),
+    h('div', { class: 'radios', role: 'radiogroup', 'aria-label': '保存先' }, modes),
+    h('div', { class: 'form-grid' },
+      field('ユーザー名', owner), field('データのリポジトリ名', repo), field('鍵（トークン）', token)),
+    h('div', { class: 'btns' }, testBtn, saveBtn, clearBtn),
+    result);
+}
+
+// ---- ui/app.js ----
+// 画面の起動と骨組み（ナビ・保存の状態・場所の切り替え）。build.js の FILES で常に最後に置く
+// 場所はハッシュ：#/home、#/month/<年>/<月>（詳細は ?d=<itemKey>）、#/notes/rule|proverb、#/reviews/<年>、#/search、#/settings
+// 端末の設定 kc.settings ＝ { mode: 'github'|'local', owner, repo, token }、表示の好み kc.view ＝ 'calendar'|'list'
+// 確認用（URL に ?today=YYYY-MM-DD があるときだけ）：今日を差し替える。window.__kc（sync を読む）と window.__kcTestStore（保存先の差し替え）
+
+
+
+
+
+
+
+
+const APP_SETTINGS_KEY = 'kc.settings';
+const APP_VIEW_KEY = 'kc.view';
+const APP_CACHE_KEYS = ['kc.cache.v1', 'kc.pending.v1'];
+const APP_PC_MQ = window.matchMedia('(min-width: 768px)');
+const APP_QUERY = new URLSearchParams(location.search);
+const APP_TEST = APP_QUERY.has('today');
+
+function appToday() {
+  const q = APP_QUERY.get('today');
+  if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) {
+    const { y, m, d } = parseYmd(q);
+    if (ymd(y, m, d) === q) return q;
+  }
+  return jstToday(new Date());
+}
+const APP_TODAY = appToday();
+
+const APP_NAV = [
+  { key: 'home', pc: 'ホーム', sp: 'ホーム' },
+  { key: 'month', pc: '月', sp: '月' },
+  { key: 'notes', pc: 'ルール・格言', sp: 'ルール' },
+  { key: 'reviews', pc: '振り返り', sp: '振返' },
+  { key: 'search', pc: '検索', sp: '検索' },
+  { key: 'settings', pc: '設定', sp: '設定' },
+];
+const APP_TITLES = { home: 'ホーム', notes: 'ルール・格言', reviews: '振り返り', search: '検索' };
+// 画面：{ render(ctx, el, route), update?(ctx, el, route) → 同じ画面の中で済ませたら true }
+const APP_VIEWS = {
+  settings: { render: renderSettings },
+};
+
+function appNavHref(key) {
+  const { y, m } = parseYmd(APP_TODAY);
+  return { home: '#/home', month: `#/month/${y}/${m}`, notes: '#/notes/rule', reviews: `#/reviews/${y}`,
+    search: '#/search', settings: '#/settings' }[key];
+}
+
+function parseRoute(hash) {
+  const raw = String(hash || '').replace(/^#/, '');
+  const qi = raw.indexOf('?');
+  const path = qi >= 0 ? raw.slice(0, qi) : raw;
+  const parts = path.split('/').filter(Boolean);
+  return { name: parts[0] || '', parts, params: new URLSearchParams(qi >= 0 ? raw.slice(qi + 1) : '') };
+}
+
+// 形の合わない場所は、近い正しい場所に置き換える（null なら正しい）
+function appFixRoute(r) {
+  const { y, m } = parseYmd(APP_TODAY);
+  const yearOk = s => /^\d{4}$/.test(s || '');
+  switch (r.name) {
+    case 'home': case 'search': case 'settings':
+      return null;
+    case 'month': {
+      const mm = Number(r.parts[2]);
+      return yearOk(r.parts[1]) && Number.isInteger(mm) && mm >= 1 && mm <= 12 && String(mm) === r.parts[2] ? null : `#/month/${y}/${m}`;
+    }
+    case 'notes':
+      return r.parts[1] === 'rule' || r.parts[1] === 'proverb' ? null : '#/notes/rule';
+    case 'reviews':
+      return yearOk(r.parts[1]) ? null : `#/reviews/${y}`;
+    default:
+      return '#/home';
+  }
+}
+
+// ---- 設定と保存先 ----
+function appLoadSettings() {
+  try {
+    const v = JSON.parse(localStorage.getItem(APP_SETTINGS_KEY));
+    if (v && (v.mode === 'local' || v.mode === 'github')) return v;
+  } catch {
+    // 読めない設定は無いものとして扱う
+  }
+  return null;
+}
+
+const appFailStore = (kind, message) => {
+  const fail = async () => {
+    throw new StoreError(kind, null, message);
+  };
+  return { list: fail, get: fail, put: fail };
+};
+
+let appTestStore = null;   // 確認用：Store か (設定) => Store
+
+function appStoreFor(s) {
+  if (APP_TEST && appTestStore) return typeof appTestStore === 'function' ? appTestStore(s) : appTestStore;
+  if (!s) return appFailStore('other', '保存先が未設定');
+  if (s.mode === 'local') return createLocalStore(localStorage);
+  if (!s.owner || !s.repo || !s.token) return appFailStore('auth', '鍵が無い');
+  return createGithubStore({ owner: s.owner, repo: s.repo, token: s.token });
+}
+
+// sync は保存先を替えるたびに作り直す。古い方は控えに書けず、画面にも知らせない（世代で止める）
+let appSync = null;
+let appSyncGen = 0;
+function appStartSync(store) {
+  const gen = ++appSyncGen;
+  const live = () => gen === appSyncGen;
+  const storage = {
+    getItem: k => localStorage.getItem(k),
+    setItem: (k, v) => {
+      if (live()) localStorage.setItem(k, v);
+    },
+    removeItem: k => {
+      if (live()) localStorage.removeItem(k);
+    },
+  };
+  appSync = createSync({ store, storage, onChange: () => {
+    if (live()) appQueueUi();
+  } });
+  return appSync;
+}
+
+// 保存先の切り替え。同じ保存先（鍵だけ替える）なら未保存を残して保存し直す。
+// 別の保存先なら端末の控えを消す。未保存が残っていれば確認し、取り消したら何もしない
+async function appApplySettings(next) {
+  const cur = appLoadSettings();
+  const same = !!cur && cur.mode === next.mode && (next.mode === 'local' || (cur.owner === next.owner && cur.repo === next.repo));
+  if (same) {
+    localStorage.setItem(APP_SETTINGS_KEY, JSON.stringify(next));
+    appSync.setStore(appStoreFor(next));
+    appQueueUi();
+    await appSync.refresh();
+    return 'saved';
+  }
+  const n = appSync.status().pending;
+  if (n > 0 && !window.confirm(`未保存 ${n}件を捨てて切り替える？`)) return 'cancel';
+  appSync.setStore(appFailStore('other', '切り替え済み'));   // 古い方の未保存は送らない
+  localStorage.setItem(APP_SETTINGS_KEY, JSON.stringify(next));
+  appStartSync(appStoreFor(next));
+  for (const k of APP_CACHE_KEYS) localStorage.removeItem(k);
+  appSync.loadCached();
+  appRenderView();
+  appUpdateStatus();
+  await appSync.refresh();
+  return 'switched';
+}
+
+function appClearToken() {
+  const cur = appLoadSettings();
+  if (!cur) return;
+  const next = { ...cur };
+  delete next.token;
+  localStorage.setItem(APP_SETTINGS_KEY, JSON.stringify(next));
+  appSync.setStore(appStoreFor(next));
+  appUpdateStatus();
+}
+
+async function appTestConnection(s) {
+  const notFound = { kind: 'err', text: 'リポジトリが見つからない（名前か鍵の対象を確認）' };
+  try {
+    const files = await appStoreFor(s).list('');
+    // GitHub は見つからないリポジトリも空のフォルダと同じく [] で返す（github.js の list は 404 を [] にする）
+    if (!files.length) return notFound;
+    return { kind: 'ok', text: files.some(f => f.name === 'master.json') ? '接続できた' : '接続できた（master.json はまだ無い）' };
+  } catch (e) {
+    if (e && e.kind === 'auth') return { kind: 'err', text: '鍵が無効' };
+    if (e && e.kind === 'network') return { kind: 'err', text: '通信できない（回線を確認）' };
+    return notFound;
+  }
+}
+
+// ---- 画面の骨組み ----
+const appRoot = document.getElementById('app');
+let appEls = null;
+let appRenderedSig = '';
+let appViewStale = false;
+let appUiQueued = false;
+let appAlertKey = '';
+let appCurrent = null;   // { name, view }
+
+const appCtx = {
+  today: APP_TODAY,
+  get db() {
+    return appSync.db;
+  },
+  get sync() {
+    return appSync;
+  },
+  cal: () => makeCal(appSync.db.master.holidayOverrides),
+  isPc: () => APP_PC_MQ.matches,
+  setTitle(t) {
+    appEls.title.textContent = t;
+    document.title = `${t} - 月イベント`;
+  },
+  go(hash, { replace = false } = {}) {
+    if (replace) location.replace(hash);
+    else location.hash = hash;
+  },
+  // 自分の入力で変わった分は描き直さない（入力中の欄を壊さない）。画面側が必要な所だけ直す
+  edit(path, collection, record, label) {
+    const r = appSync.edit(path, collection, record, label);
+    appRenderedSig = appDataSig();
+    return r;
+  },
+  viewMode: () => (localStorage.getItem(APP_VIEW_KEY) === 'list' ? 'list' : 'calendar'),
+  setViewMode(v) {
+    localStorage.setItem(APP_VIEW_KEY, v === 'list' ? 'list' : 'calendar');
+  },
+  settings: appLoadSettings,
+  applySettings: appApplySettings,
+  testConnection: appTestConnection,
+  clearToken: appClearToken,
+};
+
+function appBuildChrome() {
+  const pc = APP_PC_MQ.matches;
+  const title = h('h1', { 'data-role': 'title' });
+  const state = h('span', { class: 'save-state', 'data-role': 'save-state', 'aria-live': 'polite' });
+  const alerts = h('div', { class: 'alerts', 'data-role': 'alerts' });
+  const main = h('main', { class: 'view' });
+  const link = (n, label) => h('a', { href: appNavHref(n.key), 'data-nav': n.key }, label);
+  clear(appRoot);
+  if (pc) {
+    appRoot.appendChild(h('div', { class: 'shell pc' },
+      h('aside', { class: 'sb' }, h('div', { class: 'sb-brand' }, '月イベント'),
+        h('nav', { class: 'sb-nav', 'aria-label': '画面' }, APP_NAV.map(n => link(n, n.pc)))),
+      h('div', { class: 'body' }, h('header', { class: 'top' }, title, state), alerts, main)));
+  } else {
+    appRoot.appendChild(h('div', { class: 'shell sp' },
+      h('header', { class: 'top' }, title, state, link(APP_NAV[5], APP_NAV[5].sp)),
+      alerts, main,
+      h('nav', { class: 'tabbar', 'aria-label': '画面' }, APP_NAV.slice(0, 5).map(n => link(n, n.sp)))));
+  }
+  appEls = { title, state, alerts, main };
+  appAlertKey = '';
+  appCurrent = null;
+}
+
+function appDataSig() {
+  return JSON.stringify(appSync.db.master) + JSON.stringify(appSync.db.years);
+}
+
+function appPlaceholder(ctx, el, route) {
+  ctx.setTitle(APP_TITLES[route.name] || '月イベント');
+  el.appendChild(h('div', { class: 'card' }, '準備中'));
+}
+
+// force：同じ画面でも描き直す（データが外から変わったとき）
+function appRenderView(force = true) {
+  const route = parseRoute(location.hash);
+  for (const a of appRoot.querySelectorAll('[data-nav]')) {
+    if (a.dataset.nav === route.name) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+  const view = APP_VIEWS[route.name] || { render: appPlaceholder };
+  const done = !force && appCurrent && appCurrent.name === route.name && view.update && view.update(appCtx, appEls.main, route);
+  if (!done) {
+    clear(appEls.main);
+    view.render(appCtx, appEls.main, route);
+  }
+  appCurrent = { name: route.name };
+  appRenderedSig = appDataSig();
+  appViewStale = false;
+  document.documentElement.dataset.route = location.hash;
+}
+
+function appOnRoute() {
+  const fix = appFixRoute(parseRoute(location.hash));
+  if (fix) {
+    history.replaceState(null, '', fix);
+  }
+  appRenderView(!!fix);
+}
+
+function appEditing() {
+  const a = document.activeElement;
+  return !!a && appEls.main.contains(a) && (a.tagName === 'TEXTAREA' || a.tagName === 'SELECT'
+    || (a.tagName === 'INPUT' && a.type !== 'radio' && a.type !== 'checkbox' && a.type !== 'button'));
+}
+
+// データが外から変わった（読み直し・統合）→ 描き直す。入力中なら欄を離れるまで待つ
+function appRefreshView() {
+  if (appEditing()) {
+    appViewStale = true;
+    return;
+  }
+  const x = window.scrollX;
+  const y = window.scrollY;
+  appRenderView(true);
+  window.scrollTo(x, y);
+}
+
+function appQueueUi() {
+  if (appUiQueued) return;
+  appUiQueued = true;
+  queueMicrotask(() => {
+    appUiQueued = false;
+    appUpdateStatus();
+    if (appDataSig() !== appRenderedSig) appRefreshView();
+  });
+}
+
+function appRetry() {
+  if (appSync.status().pending) appSync.flush();
+  else appSync.refresh();
+}
+
+const APP_ERR_TEXT = { auth: '鍵が無効。設定で入れ直す', network: '通信できない。回線が戻れば保存する' };
+
+function appUpdateStatus() {
+  const st = appSync.status();
+  const s = appEls.state;
+  s.textContent = st.state === 'saving' ? '保存中' : st.state === 'unsaved' ? `未保存 ${st.pending}件` : '保存済み';
+  s.dataset.state = st.state;
+  const noStore = !appLoadSettings();
+  const key = JSON.stringify([noStore, st.lastError, st.pending > 0, st.merged]);
+  if (key === appAlertKey) return;   // 同じ中身なら作り直さない（押しかけのボタンを消さない）
+  appAlertKey = key;
+  const box = clear(appEls.alerts);
+  if (noStore) {
+    box.appendChild(h('div', { class: 'st warn', 'data-role': 'no-store' }, h('span', {}, '保存先が未設定'),
+      h('a', { href: '#/settings' }, '設定を開く')));
+  }
+  if (st.lastError) {
+    const k = st.lastError;
+    const text = APP_ERR_TEXT[k] || (st.pending ? '保存できない' : '読み込めない');
+    box.appendChild(h('div', { class: k === 'network' ? 'st warn' : 'st err', 'data-role': 'save-error' },
+      h('span', {}, text),
+      k === 'auth' ? h('a', { href: '#/settings', 'data-role': 'auth-link' }, '設定を開く') : null,
+      h('button', { type: 'button', class: 'btn small', 'data-role': 'retry', onclick: appRetry }, '再試行')));
+  }
+  if (st.merged) {
+    box.appendChild(h('div', { class: 'st info', 'data-role': 'merged' }, h('span', {}, '別の端末の内容と統合した'),
+      h('button', { type: 'button', class: 'btn small', onclick: () => appSync.ackMerged() }, '閉じる')));
+  }
+}
+
+function appInstallTestHooks() {
+  if (!APP_TEST) return;
+  Object.defineProperty(window, '__kcTestStore', {
+    configurable: true,
+    get: () => appTestStore,
+    set: v => {
+      appTestStore = v || null;
+      appSync.setStore(appStoreFor(appLoadSettings()));
+    },
+  });
+  window.__kc = { get sync() {
+    return appSync;
+  }, today: APP_TODAY };
+}
+
+function appStart() {
+  appBuildChrome();
+  const settings = appLoadSettings();
+  appStartSync(appStoreFor(settings));
+  appSync.loadCached();
+  if (!settings) history.replaceState(null, '', '#/settings');
+  else {
+    const fix = appFixRoute(parseRoute(location.hash));
+    if (fix) history.replaceState(null, '', fix);
+  }
+  appRenderView();
+  appUpdateStatus();
+  appInstallTestHooks();
+
+  window.addEventListener('hashchange', appOnRoute);
+  window.addEventListener('online', () => appSync.flush());
+  window.addEventListener('pagehide', () => appSync.flush());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') appSync.flush();
+  });
+  document.addEventListener('focusout', () => {
+    if (!appViewStale) return;
+    setTimeout(() => {
+      if (appViewStale && !appEditing()) appRefreshView();
+    }, 250);
+  });
+  APP_PC_MQ.addEventListener('change', () => {
+    appBuildChrome();
+    appRenderView();
+    appUpdateStatus();
+  });
+
+  const ready = () => {
+    document.documentElement.dataset.ready = '1';
+  };
+  if (settings) appSync.refresh().then(ready, ready);
+  else ready();
+}
+
+appStart();
+
+})();
+</script>
+</body>
+</html>

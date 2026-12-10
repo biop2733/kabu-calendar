@@ -1,0 +1,396 @@
+// 画面の起動と骨組み（ナビ・保存の状態・場所の切り替え）。build.js の FILES で常に最後に置く
+// 場所はハッシュ：#/home、#/month/<年>/<月>（詳細は ?d=<itemKey>）、#/notes/rule|proverb、#/reviews/<年>、#/search、#/settings
+// 端末の設定 kc.settings ＝ { mode: 'github'|'local', owner, repo, token }、表示の好み kc.view ＝ 'calendar'|'list'
+// 確認用（URL に ?today=YYYY-MM-DD があるときだけ）：今日を差し替える。window.__kc（sync を読む）と window.__kcTestStore（保存先の差し替え）
+import { h, clear } from './dom.js';
+import { jstToday, ymd, parseYmd } from '../core/util.js';
+import { makeCal } from '../core/market.js';
+import { createSync } from '../store/sync.js';
+import { createGithubStore, StoreError } from '../store/github.js';
+import { createLocalStore } from '../store/local.js';
+import { renderSettings } from './view-settings.js';
+
+const APP_SETTINGS_KEY = 'kc.settings';
+const APP_VIEW_KEY = 'kc.view';
+const APP_CACHE_KEYS = ['kc.cache.v1', 'kc.pending.v1'];
+const APP_PC_MQ = window.matchMedia('(min-width: 768px)');
+const APP_QUERY = new URLSearchParams(location.search);
+const APP_TEST = APP_QUERY.has('today');
+
+function appToday() {
+  const q = APP_QUERY.get('today');
+  if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) {
+    const { y, m, d } = parseYmd(q);
+    if (ymd(y, m, d) === q) return q;
+  }
+  return jstToday(new Date());
+}
+const APP_TODAY = appToday();
+
+const APP_NAV = [
+  { key: 'home', pc: 'ホーム', sp: 'ホーム' },
+  { key: 'month', pc: '月', sp: '月' },
+  { key: 'notes', pc: 'ルール・格言', sp: 'ルール' },
+  { key: 'reviews', pc: '振り返り', sp: '振返' },
+  { key: 'search', pc: '検索', sp: '検索' },
+  { key: 'settings', pc: '設定', sp: '設定' },
+];
+const APP_TITLES = { home: 'ホーム', notes: 'ルール・格言', reviews: '振り返り', search: '検索' };
+// 画面：{ render(ctx, el, route), update?(ctx, el, route) → 同じ画面の中で済ませたら true }
+const APP_VIEWS = {
+  settings: { render: renderSettings },
+};
+
+function appNavHref(key) {
+  const { y, m } = parseYmd(APP_TODAY);
+  return { home: '#/home', month: `#/month/${y}/${m}`, notes: '#/notes/rule', reviews: `#/reviews/${y}`,
+    search: '#/search', settings: '#/settings' }[key];
+}
+
+export function parseRoute(hash) {
+  const raw = String(hash || '').replace(/^#/, '');
+  const qi = raw.indexOf('?');
+  const path = qi >= 0 ? raw.slice(0, qi) : raw;
+  const parts = path.split('/').filter(Boolean);
+  return { name: parts[0] || '', parts, params: new URLSearchParams(qi >= 0 ? raw.slice(qi + 1) : '') };
+}
+
+// 形の合わない場所は、近い正しい場所に置き換える（null なら正しい）
+function appFixRoute(r) {
+  const { y, m } = parseYmd(APP_TODAY);
+  const yearOk = s => /^\d{4}$/.test(s || '');
+  switch (r.name) {
+    case 'home': case 'search': case 'settings':
+      return null;
+    case 'month': {
+      const mm = Number(r.parts[2]);
+      return yearOk(r.parts[1]) && Number.isInteger(mm) && mm >= 1 && mm <= 12 && String(mm) === r.parts[2] ? null : `#/month/${y}/${m}`;
+    }
+    case 'notes':
+      return r.parts[1] === 'rule' || r.parts[1] === 'proverb' ? null : '#/notes/rule';
+    case 'reviews':
+      return yearOk(r.parts[1]) ? null : `#/reviews/${y}`;
+    default:
+      return '#/home';
+  }
+}
+
+// ---- 設定と保存先 ----
+function appLoadSettings() {
+  try {
+    const v = JSON.parse(localStorage.getItem(APP_SETTINGS_KEY));
+    if (v && (v.mode === 'local' || v.mode === 'github')) return v;
+  } catch {
+    // 読めない設定は無いものとして扱う
+  }
+  return null;
+}
+
+const appFailStore = (kind, message) => {
+  const fail = async () => {
+    throw new StoreError(kind, null, message);
+  };
+  return { list: fail, get: fail, put: fail };
+};
+
+let appTestStore = null;   // 確認用：Store か (設定) => Store
+
+function appStoreFor(s) {
+  if (APP_TEST && appTestStore) return typeof appTestStore === 'function' ? appTestStore(s) : appTestStore;
+  if (!s) return appFailStore('other', '保存先が未設定');
+  if (s.mode === 'local') return createLocalStore(localStorage);
+  if (!s.owner || !s.repo || !s.token) return appFailStore('auth', '鍵が無い');
+  return createGithubStore({ owner: s.owner, repo: s.repo, token: s.token });
+}
+
+// sync は保存先を替えるたびに作り直す。古い方は控えに書けず、画面にも知らせない（世代で止める）
+let appSync = null;
+let appSyncGen = 0;
+function appStartSync(store) {
+  const gen = ++appSyncGen;
+  const live = () => gen === appSyncGen;
+  const storage = {
+    getItem: k => localStorage.getItem(k),
+    setItem: (k, v) => {
+      if (live()) localStorage.setItem(k, v);
+    },
+    removeItem: k => {
+      if (live()) localStorage.removeItem(k);
+    },
+  };
+  appSync = createSync({ store, storage, onChange: () => {
+    if (live()) appQueueUi();
+  } });
+  return appSync;
+}
+
+// 保存先の切り替え。同じ保存先（鍵だけ替える）なら未保存を残して保存し直す。
+// 別の保存先なら端末の控えを消す。未保存が残っていれば確認し、取り消したら何もしない
+async function appApplySettings(next) {
+  const cur = appLoadSettings();
+  const same = !!cur && cur.mode === next.mode && (next.mode === 'local' || (cur.owner === next.owner && cur.repo === next.repo));
+  if (same) {
+    localStorage.setItem(APP_SETTINGS_KEY, JSON.stringify(next));
+    appSync.setStore(appStoreFor(next));
+    appQueueUi();
+    await appSync.refresh();
+    return 'saved';
+  }
+  const n = appSync.status().pending;
+  if (n > 0 && !window.confirm(`未保存 ${n}件を捨てて切り替える？`)) return 'cancel';
+  appSync.setStore(appFailStore('other', '切り替え済み'));   // 古い方の未保存は送らない
+  localStorage.setItem(APP_SETTINGS_KEY, JSON.stringify(next));
+  appStartSync(appStoreFor(next));
+  for (const k of APP_CACHE_KEYS) localStorage.removeItem(k);
+  appSync.loadCached();
+  appRenderView();
+  appUpdateStatus();
+  await appSync.refresh();
+  return 'switched';
+}
+
+function appClearToken() {
+  const cur = appLoadSettings();
+  if (!cur) return;
+  const next = { ...cur };
+  delete next.token;
+  localStorage.setItem(APP_SETTINGS_KEY, JSON.stringify(next));
+  appSync.setStore(appStoreFor(next));
+  appUpdateStatus();
+}
+
+async function appTestConnection(s) {
+  const notFound = { kind: 'err', text: 'リポジトリが見つからない（名前か鍵の対象を確認）' };
+  try {
+    const files = await appStoreFor(s).list('');
+    // GitHub は見つからないリポジトリも空のフォルダと同じく [] で返す（github.js の list は 404 を [] にする）
+    if (!files.length) return notFound;
+    return { kind: 'ok', text: files.some(f => f.name === 'master.json') ? '接続できた' : '接続できた（master.json はまだ無い）' };
+  } catch (e) {
+    if (e && e.kind === 'auth') return { kind: 'err', text: '鍵が無効' };
+    if (e && e.kind === 'network') return { kind: 'err', text: '通信できない（回線を確認）' };
+    return notFound;
+  }
+}
+
+// ---- 画面の骨組み ----
+const appRoot = document.getElementById('app');
+let appEls = null;
+let appRenderedSig = '';
+let appViewStale = false;
+let appUiQueued = false;
+let appAlertKey = '';
+let appCurrent = null;   // { name, view }
+
+const appCtx = {
+  today: APP_TODAY,
+  get db() {
+    return appSync.db;
+  },
+  get sync() {
+    return appSync;
+  },
+  cal: () => makeCal(appSync.db.master.holidayOverrides),
+  isPc: () => APP_PC_MQ.matches,
+  setTitle(t) {
+    appEls.title.textContent = t;
+    document.title = `${t} - 月イベント`;
+  },
+  go(hash, { replace = false } = {}) {
+    if (replace) location.replace(hash);
+    else location.hash = hash;
+  },
+  // 自分の入力で変わった分は描き直さない（入力中の欄を壊さない）。画面側が必要な所だけ直す
+  edit(path, collection, record, label) {
+    const r = appSync.edit(path, collection, record, label);
+    appRenderedSig = appDataSig();
+    return r;
+  },
+  viewMode: () => (localStorage.getItem(APP_VIEW_KEY) === 'list' ? 'list' : 'calendar'),
+  setViewMode(v) {
+    localStorage.setItem(APP_VIEW_KEY, v === 'list' ? 'list' : 'calendar');
+  },
+  settings: appLoadSettings,
+  applySettings: appApplySettings,
+  testConnection: appTestConnection,
+  clearToken: appClearToken,
+};
+
+function appBuildChrome() {
+  const pc = APP_PC_MQ.matches;
+  const title = h('h1', { 'data-role': 'title' });
+  const state = h('span', { class: 'save-state', 'data-role': 'save-state', 'aria-live': 'polite' });
+  const alerts = h('div', { class: 'alerts', 'data-role': 'alerts' });
+  const main = h('main', { class: 'view' });
+  const link = (n, label) => h('a', { href: appNavHref(n.key), 'data-nav': n.key }, label);
+  clear(appRoot);
+  if (pc) {
+    appRoot.appendChild(h('div', { class: 'shell pc' },
+      h('aside', { class: 'sb' }, h('div', { class: 'sb-brand' }, '月イベント'),
+        h('nav', { class: 'sb-nav', 'aria-label': '画面' }, APP_NAV.map(n => link(n, n.pc)))),
+      h('div', { class: 'body' }, h('header', { class: 'top' }, title, state), alerts, main)));
+  } else {
+    appRoot.appendChild(h('div', { class: 'shell sp' },
+      h('header', { class: 'top' }, title, state, link(APP_NAV[5], APP_NAV[5].sp)),
+      alerts, main,
+      h('nav', { class: 'tabbar', 'aria-label': '画面' }, APP_NAV.slice(0, 5).map(n => link(n, n.sp)))));
+  }
+  appEls = { title, state, alerts, main };
+  appAlertKey = '';
+  appCurrent = null;
+}
+
+function appDataSig() {
+  return JSON.stringify(appSync.db.master) + JSON.stringify(appSync.db.years);
+}
+
+function appPlaceholder(ctx, el, route) {
+  ctx.setTitle(APP_TITLES[route.name] || '月イベント');
+  el.appendChild(h('div', { class: 'card' }, '準備中'));
+}
+
+// force：同じ画面でも描き直す（データが外から変わったとき）
+function appRenderView(force = true) {
+  const route = parseRoute(location.hash);
+  for (const a of appRoot.querySelectorAll('[data-nav]')) {
+    if (a.dataset.nav === route.name) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+  const view = APP_VIEWS[route.name] || { render: appPlaceholder };
+  const done = !force && appCurrent && appCurrent.name === route.name && view.update && view.update(appCtx, appEls.main, route);
+  if (!done) {
+    clear(appEls.main);
+    view.render(appCtx, appEls.main, route);
+  }
+  appCurrent = { name: route.name };
+  appRenderedSig = appDataSig();
+  appViewStale = false;
+  document.documentElement.dataset.route = location.hash;
+}
+
+function appOnRoute() {
+  const fix = appFixRoute(parseRoute(location.hash));
+  if (fix) {
+    history.replaceState(null, '', fix);
+  }
+  appRenderView(!!fix);
+}
+
+function appEditing() {
+  const a = document.activeElement;
+  return !!a && appEls.main.contains(a) && (a.tagName === 'TEXTAREA' || a.tagName === 'SELECT'
+    || (a.tagName === 'INPUT' && a.type !== 'radio' && a.type !== 'checkbox' && a.type !== 'button'));
+}
+
+// データが外から変わった（読み直し・統合）→ 描き直す。入力中なら欄を離れるまで待つ
+function appRefreshView() {
+  if (appEditing()) {
+    appViewStale = true;
+    return;
+  }
+  const x = window.scrollX;
+  const y = window.scrollY;
+  appRenderView(true);
+  window.scrollTo(x, y);
+}
+
+function appQueueUi() {
+  if (appUiQueued) return;
+  appUiQueued = true;
+  queueMicrotask(() => {
+    appUiQueued = false;
+    appUpdateStatus();
+    if (appDataSig() !== appRenderedSig) appRefreshView();
+  });
+}
+
+function appRetry() {
+  if (appSync.status().pending) appSync.flush();
+  else appSync.refresh();
+}
+
+const APP_ERR_TEXT = { auth: '鍵が無効。設定で入れ直す', network: '通信できない。回線が戻れば保存する' };
+
+function appUpdateStatus() {
+  const st = appSync.status();
+  const s = appEls.state;
+  s.textContent = st.state === 'saving' ? '保存中' : st.state === 'unsaved' ? `未保存 ${st.pending}件` : '保存済み';
+  s.dataset.state = st.state;
+  const noStore = !appLoadSettings();
+  const key = JSON.stringify([noStore, st.lastError, st.pending > 0, st.merged]);
+  if (key === appAlertKey) return;   // 同じ中身なら作り直さない（押しかけのボタンを消さない）
+  appAlertKey = key;
+  const box = clear(appEls.alerts);
+  if (noStore) {
+    box.appendChild(h('div', { class: 'st warn', 'data-role': 'no-store' }, h('span', {}, '保存先が未設定'),
+      h('a', { href: '#/settings' }, '設定を開く')));
+  }
+  if (st.lastError) {
+    const k = st.lastError;
+    const text = APP_ERR_TEXT[k] || (st.pending ? '保存できない' : '読み込めない');
+    box.appendChild(h('div', { class: k === 'network' ? 'st warn' : 'st err', 'data-role': 'save-error' },
+      h('span', {}, text),
+      k === 'auth' ? h('a', { href: '#/settings', 'data-role': 'auth-link' }, '設定を開く') : null,
+      h('button', { type: 'button', class: 'btn small', 'data-role': 'retry', onclick: appRetry }, '再試行')));
+  }
+  if (st.merged) {
+    box.appendChild(h('div', { class: 'st info', 'data-role': 'merged' }, h('span', {}, '別の端末の内容と統合した'),
+      h('button', { type: 'button', class: 'btn small', onclick: () => appSync.ackMerged() }, '閉じる')));
+  }
+}
+
+function appInstallTestHooks() {
+  if (!APP_TEST) return;
+  Object.defineProperty(window, '__kcTestStore', {
+    configurable: true,
+    get: () => appTestStore,
+    set: v => {
+      appTestStore = v || null;
+      appSync.setStore(appStoreFor(appLoadSettings()));
+    },
+  });
+  window.__kc = { get sync() {
+    return appSync;
+  }, today: APP_TODAY };
+}
+
+function appStart() {
+  appBuildChrome();
+  const settings = appLoadSettings();
+  appStartSync(appStoreFor(settings));
+  appSync.loadCached();
+  if (!settings) history.replaceState(null, '', '#/settings');
+  else {
+    const fix = appFixRoute(parseRoute(location.hash));
+    if (fix) history.replaceState(null, '', fix);
+  }
+  appRenderView();
+  appUpdateStatus();
+  appInstallTestHooks();
+
+  window.addEventListener('hashchange', appOnRoute);
+  window.addEventListener('online', () => appSync.flush());
+  window.addEventListener('pagehide', () => appSync.flush());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') appSync.flush();
+  });
+  document.addEventListener('focusout', () => {
+    if (!appViewStale) return;
+    setTimeout(() => {
+      if (appViewStale && !appEditing()) appRefreshView();
+    }, 250);
+  });
+  APP_PC_MQ.addEventListener('change', () => {
+    appBuildChrome();
+    appRenderView();
+    appUpdateStatus();
+  });
+
+  const ready = () => {
+    document.documentElement.dataset.ready = '1';
+  };
+  if (settings) appSync.refresh().then(ready, ready);
+  else ready();
+}
+
+appStart();
