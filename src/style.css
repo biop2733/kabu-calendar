@@ -1,0 +1,120 @@
+/* ============================================================
+   全ツール共通デザイントークン ― 標準デザインテンプレート（業務システム系）
+   2026-08-20 ユーザー決定。基本思想は 標準テンプレート。
+   これから外れるのは、そのセッションでユーザーの指示があるときだけ。
+
+   使い方：このファイルをコピーして、単一HTMLの <style> 先頭に貼る。
+           外部参照はしない（オフライン原則）。
+   見本  ：_company/design-core/標準デザインテンプレート.html
+   判断基準：_company/design-pillars.md
+   コントラスト値は「白の上」ではなく【一番濃い淡地の上】で測ってある。
+   ============================================================ */
+:root{
+  /* ── 書体（Webフォント不使用・Windows在庫のみ）───────────── */
+  --sans:"Yu Gothic UI","Meiryo","Hiragino Sans",system-ui,sans-serif;
+  --mono:"Consolas","Courier New",monospace;   /* 型番・コード。数値は tabular-nums と併用 */
+
+  /* ── 文字サイズ：本文UIは整数5段階のみ。中間サイズを作らない ── */
+  --fs-12:12px; --fs-13:13px; --fs-14:14px; --fs-15:15px; --fs-16:16px;
+  --fs-h1:19px; --fs-h2:15px;      /* 見出しは2段だけ別枠で許可 */
+  --fs-num:24px;                   /* KPI の数値 */
+  --lh:1.6;                        /* 日本語の行間下限 */
+
+  /* ── 文字色 3階層。4つ目を作らない ───────────────────────── */
+  --ink:#111827;      /* 本文・数値      白17.74 / 淡地16.0超 */
+  --ink-2:#5A6272;    /* 副文・ラベル    白 6.13 / 淡地 5.32 */
+  --ink-3:#636B78;    /* メタ情報        白 5.38 / 淡地 4.67 ← 白基準で決めると落ちる */
+  --on-fill:#FFFFFF;  /* 塗りの上の文字 */
+
+  /* ── 面 ─────────────────────────────────────────────── */
+  --page:#F1F3F6;     /* ページ地（中性グレー） */
+  --card:#FFFFFF;     /* カード地 */
+  --soft:#E8F1FA;     /* 領域を分ける淡水色ブロック */
+  --card-bd:#D2DDE8;
+
+  /* ── 罫線：構造は罫線で作る。影に頼らない ─────────────────── */
+  --line:#E3E7ED;        /* 装飾罫。1.24（意味を持たせない・測定対象外） */
+  --line-strong:#858E9C; /* 機能境界＝入力枠・ボタン枠。3.31 / グレー地3.32 */
+
+  /* ── 角丸・影・余白 ─────────────────────────────────── */
+  --card-radius:3px; --ctl-radius:3px;   /* 2〜6px。16px超は禁止 */
+  --card-shadow:none;                    /* 影を使わない */
+  --card-pad:11px; --pad-side:16px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px;
+
+  /* ══ 入力欄：出自で色分けする（このデザインの核）═══════════════
+     この6種以外の色を入力欄に使わない。
+     手入力＝人が打つ／自動計算＝読み取り専用／参照値＝マスタ由来。      */
+  --in-manual-bg:#E8F4EA; --in-manual-bd:#558262;   /* 手入力   地上ink15.68 枠3.90 */
+  --in-auto-bg:#EDEFF2;   --in-auto-bd:#7C838D;     /* 自動計算 地上ink-2 5.32 枠3.32 */
+  --in-ref-bg:#E9F0F9;    --in-ref-bd:#5C7EA6;      /* 参照値   地上ink15.46 枠3.67 */
+  --in-req-bd:#B45309;                              /* 必須未入力＝緑地＋2px。赤は使わない */
+  --in-dis-bg:#F0F1F3;    --in-dis-bd:#C9CED5; --in-dis-fg:#656D7A;
+  /* 無効：文字4.62。枠は地の上1.40だが WCAG 1.4.11 が disabled を免除している。
+     薄く見えるのが正しい挙動。これを「コントラスト不足」として直さないこと。 */
+
+  /* ── 状態：塗りつぶしの赤はエラーと削除だけ ─────────────────
+     警告・完了・情報は「淡地＋濃文字＋左3px」。赤の警告力を殺さない。  */
+  --danger:#C81E1E; --danger-hover:#A81818;   /* 塗り＋白抜き 5.74 */
+  --warn:#8A5A00;   --warn-bg:#FDF3D7;        /* 5.36 on 淡地 */
+  --ok:#1B6B36;     --ok-bg:#E3F3E8;          /* 5.70 on 淡地 */
+  --info:#1B4FC0;   --info-bg:#E7EFFA;        /* 6.19 on 淡地 */
+
+  /* ── 役割で色を分ける：青＝ナビ／ティール＝実行 ───────────── */
+  --sb-w:186px;
+  --sb-bg:#1663A8; --sb-fg:#FFFFFF; --sb-muted:#D6E5F4;   /* 青サイドバー 文字6.21 */
+  --sb-active-bg:#0F4E86; --sb-active-fg:#FFFFFF;
+  --sb-radius:0px; --sb-margin:0px; --sb-mark:rgba(255,255,255,.22);
+  --primary:#0E6F68; --primary-hover:#0B5A54;             /* 主要ボタン＝ティール 白字6.01 */
+
+  /* ── タブ：選択中のみ濃青ベタ塗り＋白文字 ───────────────── */
+  --tab-gap:3px; --tab-bg:#FFFFFF; --tab-radius:3px;
+  --tab-on-bg:#0F4E86; --tab-on-fg:#FFFFFF; --tab-on-bd:#0F4E86;
+
+  /* ── 工程パンくず：矢印形。現在位置だけオレンジ ───────────── */
+  --step-bg:#E9EDF2; --step-fg:#5A6272;
+  --step-now-bg:#B45309; --step-now-fg:#FFFFFF;
+
+  /* ── 表 ─────────────────────────────────────────────── */
+  --th-bg:#EDF0F4; --zebra:#FAFBFC;
+
+  /* ── フォーカス ───────────────────────────────────────── */
+  --focus:#1A56DB; --focus-ring:0 0 0 3px rgba(26,86,219,.40);
+  --focus-on-dark:#8FB4FF;    /* 青サイドバー内。6.97 */
+}
+
+/* 印刷：工程表・気流解析は A4 PDF 検証が必須。px を pt/mm に丸ごと差し替える */
+@media print{
+  :root{
+    --page:#FFF; --card:#FFF; --soft:#FFF; --ink:#000; --ink-2:#333; --ink-3:#555;
+    --line:#BBB; --line-strong:#666; --card-bd:#999; --focus-ring:none;
+    --in-manual-bg:#FFF; --in-auto-bg:#EEE; --in-ref-bg:#FFF; --in-dis-bg:#EEE;
+    --fs-12:8pt; --fs-13:8.5pt; --fs-14:9.5pt; --fs-15:10.5pt; --fs-16:12pt;
+    --fs-h2:11pt; --fs-h1:13pt; --lh:1.5;
+    --sp-1:1mm; --sp-2:2mm; --sp-3:3mm; --sp-4:4mm; --sp-5:6mm; --sp-6:8mm;
+    --pad-side:0;                        /* 左右余白は @page 側で取る（二重取り防止） */
+  }
+  @page{ size:A4; margin:12mm 15mm; }
+  html{ print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+  thead{ display:table-header-group; }   /* 改ページ後もヘッダを出す */
+  tr,figure,table{ break-inside:avoid; }
+}
+
+/* 全ツール共通の最低ライン（消さない） */
+body{ font-family:var(--sans); font-size:var(--fs-14); line-height:var(--lh);
+      color:var(--ink); background:var(--page); }
+:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; box-shadow:var(--focus-ring); }
+.num{ font-variant-numeric:tabular-nums; text-align:right; }   /* 数量・金額・寸法 */
+
+/* ── 守ること（削らない）────────────────────────────────────
+   1. 新しい色・寸法・文字サイズは、必ずここに変数を足してから参照する
+   2. 淡色ブロックを #DBE9F6 級まで濃くする場合、その上の文字は ink-2 以上。
+      ink-3 は 4.35 に落ちて AA 未達になる
+   3. 数値を項目ごとに色分けするのは不採用。装飾で色を増やさない
+   4. 禁止：紫〜藍のグラデーション／グラデーション文字／光る枠／ガラス風
+      （backdrop-filter）／絵文字アイコン／角丸16px超／影の多重掛け
+   ────────────────────────────────────────────────────── */
+
+/* ============================================================
+   ここから月イベントの画面の CSS（上は design-tokens.css の写し。直さない）
+   ============================================================ */
