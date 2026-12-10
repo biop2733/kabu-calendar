@@ -19,7 +19,7 @@ node build.js
 ## 試験
 
 ```bash
-node --test tests/
+node --test "tests/*.test.js"
 ```
 
 - Node.js の標準テスト機能だけを使う（`npm install` は要らない）

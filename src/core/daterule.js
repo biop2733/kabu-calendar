@@ -49,47 +49,72 @@ export function evalDateRule(dateRule, year, month, cal) {
   return { kind: 'period', dates: [], period: { from: Math.min(dateRule.from, to), to } };
 }
 
-function validateRule(rule) {
-  if (!rule || typeof rule !== 'object') return '規則（rule）が無い';
-  switch (rule.type) {
-    case 'nthWeekday':
-      if (!(isInt(rule.n) && ((rule.n >= 1 && rule.n <= 5) || rule.n === -1))) return 'n は 1〜5 か -1（最終）';
-      if (!(isInt(rule.weekday) && rule.weekday >= 0 && rule.weekday <= 6)) return 'weekday は 0（日）〜6（土）';
-      return null;
-    case 'days':
-      if (!Array.isArray(rule.days) || rule.days.length === 0) return 'days に日を1つ以上入れる';
-      if (!rule.days.every(x => isInt(x) && x >= 1 && x <= 31)) return 'days は 1〜31 の整数';
-      return null;
-    case 'lastBD':
-      return isInt(rule.back) && rule.back >= 0 ? null : 'back は 0 以上の整数';
-    case 'firstBD':
-      return isInt(rule.forward) && rule.forward >= 0 ? null : 'forward は 0 以上の整数';
+// 検査はタスク9の変換スクリプト（tools/convert_xlsx.py の validate_date_rule）と同じ決まり
+// ・知らないキー・欠けたキーは誤り（shift は rule と scheduled で必須。scheduled の guess はキーが要り、null は可）
+// ・days は 1〜31 の整数で重複なし、back・forward は 0〜31 の整数
+const R_FIELDS = { nthWeekday: ['n', 'weekday'], days: ['days'], lastBD: ['back'], firstBD: ['forward'] };
+const BD_MAX = 31;   // lastBD.back・firstBD.forward の上限（1か月の日数を超えない）
+const isPlainObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+function keyErrors(obj, allowed, where) {
+  const errs = [];
+  const missing = allowed.filter(k => !Object.hasOwn(obj, k));
+  const extra = Object.keys(obj).filter(k => !allowed.includes(k));
+  if (missing.length) errs.push(`${where} に ${missing.join('・')} が無い`);
+  if (extra.length) errs.push(`${where} に知らないキー ${extra.join('・')}`);
+  return errs;
+}
+
+function ruleErrors(rule, where) {
+  if (!isPlainObj(rule)) return [`${where}（規則）がオブジェクトでない`];
+  const fields = Object.hasOwn(R_FIELDS, rule.type) ? R_FIELDS[rule.type] : null;
+  if (!fields) return [`${where}.type が不正: ${rule.type}`];
+  const errs = keyErrors(rule, ['type', ...fields], where);
+  if (rule.type === 'nthWeekday') {
+    if ('n' in rule && !(isInt(rule.n) && ((rule.n >= 1 && rule.n <= 5) || rule.n === -1))) errs.push(`${where}.n は 1〜5 か -1（最終）`);
+    if ('weekday' in rule && !(isInt(rule.weekday) && rule.weekday >= 0 && rule.weekday <= 6)) errs.push(`${where}.weekday は 0（日）〜6（土）`);
+  } else if (rule.type === 'days') {
+    if ('days' in rule) {
+      const ds = rule.days;
+      if (!Array.isArray(ds) || ds.length === 0) errs.push(`${where}.days に日を1つ以上入れる`);
+      else if (!ds.every(x => isInt(x) && x >= 1 && x <= 31)) errs.push(`${where}.days は 1〜31 の整数`);
+      else if (new Set(ds).size !== ds.length) errs.push(`${where}.days に重複`);
+    }
+  } else {
+    const f = fields[0];
+    if (f in rule && !(isInt(rule[f]) && rule[f] >= 0 && rule[f] <= BD_MAX)) errs.push(`${where}.${f} は 0〜${BD_MAX} の整数`);
+  }
+  return errs;
+}
+
+const shiftErrors = dr => ('shift' in dr && !SHIFTS.includes(dr.shift) ? ['shift は prev／next／none'] : []);
+
+function dateRuleErrors(dr) {
+  if (!isPlainObj(dr)) return ['日付の決め方（dateRule）が無い'];
+  switch (dr.kind) {
+    case 'rule':
+      return [...keyErrors(dr, ['kind', 'rule', 'shift'], 'dateRule'), ...('rule' in dr ? ruleErrors(dr.rule, 'rule') : []), ...shiftErrors(dr)];
+    case 'scheduled':
+      return [...keyErrors(dr, ['kind', 'guess', 'shift'], 'dateRule'), ...(dr.guess != null ? ruleErrors(dr.guess, '目安（guess）') : []), ...shiftErrors(dr)];
+    case 'period': {
+      const errs = keyErrors(dr, ['kind', 'from', 'to'], 'dateRule');
+      let ok = true;
+      for (const k of ['from', 'to']) {
+        if (k in dr && !(isInt(dr[k]) && dr[k] >= 1 && dr[k] <= 31)) {
+          errs.push(`${k} は 1〜31 の整数`);
+          ok = false;
+        }
+      }
+      if (ok && 'from' in dr && 'to' in dr && dr.from > dr.to) errs.push('from が to より大きい');
+      return errs;
+    }
     default:
-      return `規則の type が不正: ${rule.type}`;
+      return [`kind が不正: ${dr.kind}`];
   }
 }
 
-// 正しければ null、誤りなら理由
+// 正しければ null、誤りなら理由（複数あれば「／」でつなぐ）
 export function validateDateRule(dateRule) {
-  if (!dateRule || typeof dateRule !== 'object') return '日付の決め方（dateRule）が無い';
-  switch (dateRule.kind) {
-    case 'rule': {
-      const e = validateRule(dateRule.rule);
-      if (e) return e;
-      return SHIFTS.includes(dateRule.shift) ? null : 'shift は prev／next／none';
-    }
-    case 'scheduled': {
-      if (dateRule.guess != null) {
-        const e = validateRule(dateRule.guess);
-        if (e) return `目安（guess）の${e}`;
-      }
-      return SHIFTS.includes(dateRule.shift) ? null : 'shift は prev／next／none';
-    }
-    case 'period':
-      if (!(isInt(dateRule.from) && dateRule.from >= 1 && dateRule.from <= 31)) return 'from は 1〜31 の整数';
-      if (!(isInt(dateRule.to) && dateRule.to >= 1 && dateRule.to <= 31)) return 'to は 1〜31 の整数';
-      return dateRule.from <= dateRule.to ? null : 'from が to より大きい';
-    default:
-      return `kind が不正: ${dateRule.kind}`;
-  }
+  const errs = dateRuleErrors(dateRule);
+  return errs.length ? errs.join('／') : null;
 }
