@@ -1,4 +1,5 @@
 // 月ページ（設計書 8.3・8.8・8.9）。#/month/<年>/<月>（詳細は ?d=<itemKey>、臨時の追加は ?add=<週>&date=<日付>）
+// ・?w=<週>（ホームの「メモを書く」）：表示の好みにかかわらず週ごとの一覧で開き、その週へ送る。切り替えを押すと外れる
 // ・上部：年・月・表示の切り替え（カレンダー／週ごとの一覧。kc.view に覚える）・絞り込み（重要度・カテゴリ）
 // ・カレンダー：月曜始まり。PC はマスにイベント名（★★★は太字、入りきらない分は「他 n件」）、スマホは★★★の件数の印だけ
 //   時期だけの物はカレンダーの上に帯、日付の無い物はカレンダーの下。日を押すとその日の一覧をカレンダーの下に出す
@@ -19,6 +20,7 @@ export function monthHash(y, m, p = {}) {
   if (p.d) q.set('d', p.d);
   if (p.add) q.set('add', String(p.add));
   if (p.date) q.set('date', p.date);
+  if (p.w) q.set('w', String(p.w));
   const s = q.toString();
   return `#/month/${y}/${m}${s ? `?${s}` : ''}`;
 }
@@ -28,7 +30,8 @@ export function renderMonth(ctx, el, route) {
   const m = Number(route.parts[2]);
   const keep = monthState && monthState.y === y && monthState.m === m;
   if (!keep) monthPushed = false;
-  const st = { ctx, el, y, m, route, selDay: keep ? monthState.selDay : null };
+  const fw = Number(route.params.get('w'));
+  const st = { ctx, el, y, m, route, selDay: keep ? monthState.selDay : null, focusWeek: Number.isInteger(fw) && fw >= 1 && fw <= 4 ? fw : 0 };
   monthState = st;
   ctx.setTitle(`${y}年${m}月`);
   st.body = h('div', { class: 'm-body', 'data-role': 'list' });
@@ -38,7 +41,17 @@ export function renderMonth(ctx, el, route) {
   el.appendChild(st.lay);
   monthDrawBody(st);
   monthDrawSide(st);
+  if (st.focusWeek) {
+    const wk = st.body.querySelector(`[data-role="week"][data-week="${st.focusWeek}"]`);
+    if (wk) {
+      wk.classList.add('focus');
+      wk.scrollIntoView({ block: 'start' });
+    }
+  }
 }
+
+// ?w= で開いたあいだは週ごとの一覧（kc.view は書き換えない）
+const monthMode = st => (st.focusWeek ? 'list' : st.ctx.viewMode());
 
 // 同じ年月の中で ?d= などが替わっただけなら、詳細だけを差し替える
 export function updateMonth(ctx, el, route) {
@@ -62,10 +75,15 @@ function monthHead(st) {
   const months = h('div', { class: 'm-months', 'data-role': 'months', role: 'group', 'aria-label': '月' },
     Array.from({ length: 12 }, (_, i) => h('button', { type: 'button', class: 'mbtn', 'data-month': i + 1, 'aria-pressed': String(i + 1 === m),
       onclick: () => ctx.go(monthHash(y, i + 1)) }, `${i + 1}月`)));
-  const mode = ctx.viewMode();
+  const mode = monthMode(st);
   const toggle = h('div', { class: 'seg', 'data-role': 'view-toggle', role: 'group', 'aria-label': '表示' });
   for (const [v, label] of [['calendar', 'カレンダー'], ['list', '週ごとの一覧']]) {
     toggle.appendChild(h('button', { type: 'button', 'data-view': v, 'aria-pressed': String(mode === v), onclick: () => {
+      if (st.focusWeek) {
+        st.focusWeek = 0;
+        const p = st.route.params;
+        ctx.go(monthHash(y, m, { d: p.get('d'), add: p.get('add'), date: p.get('date') }), { replace: true });
+      }
       ctx.setViewMode(v);
       for (const b of toggle.children) b.setAttribute('aria-pressed', String(b.dataset.view === v));
       monthDrawBody(st);
@@ -94,7 +112,7 @@ function monthPass(i) {
 function monthDrawBody(st) {
   const box = clear(st.body);
   const items = monthItems(st.ctx.db, st.y, st.m, st.ctx.cal()).filter(monthPass);
-  box.appendChild(st.ctx.viewMode() === 'list' ? monthList(st, items) : monthCalendar(st, items));
+  box.appendChild(monthMode(st) === 'list' ? monthList(st, items) : monthCalendar(st, items));
   box.appendChild(monthReview(st));
   monthMarkSelected(st);
 }
@@ -135,7 +153,7 @@ function monthDrawSide(st) {
 function monthOpen(st, params) {
   const open = !!(st.route.params.get('d') || st.route.params.get('add'));
   if (!open) monthPushed = true;
-  st.ctx.go(monthHash(st.y, st.m, params), { replace: open });
+  st.ctx.go(monthHash(st.y, st.m, { ...params, w: st.focusWeek }), { replace: open });
 }
 
 function monthClose(st) {
@@ -143,7 +161,7 @@ function monthClose(st) {
     monthPushed = false;
     history.back();
   } else {
-    st.ctx.go(monthHash(st.y, st.m), { replace: true });
+    st.ctx.go(monthHash(st.y, st.m, { w: st.focusWeek }), { replace: true });
   }
 }
 

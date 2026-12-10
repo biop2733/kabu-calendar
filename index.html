@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-avkljWgRPo/0jxQMAi3UsWqnJpZyAOEX3Fu0Ck5QcWA='; style-src 'unsafe-inline'; connect-src https://api.github.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KUThi1sMqzjFAUXFMVbdHvZ+FBEpRtNU/ce8vIXCQM4='; style-src 'unsafe-inline'; connect-src https://api.github.com; img-src data:; base-uri 'none'; form-action 'none'">
 <title>月イベント</title>
 <style>/* ============================================================
    全ツール共通デザイントークン ― 標準デザインテンプレート（業務システム系）
@@ -222,6 +222,18 @@ div.fld{ min-height:2.1em; white-space:pre-wrap; overflow-wrap:anywhere; }
 .settings .btns{ margin:10px 0 8px; }
 .form-grid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px 12px; }
 .shell.sp .form-grid{ grid-template-columns:minmax(0,1fr); }
+.set-bar{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin-bottom:8px; }
+.set-bar .fld{ width:auto; }
+.sch-list{ display:flex; flex-direction:column; border-top:1px solid var(--line); }
+.sch-row{ display:grid; grid-template-columns:3em minmax(0,1fr) minmax(0,11em) 11em; gap:4px 10px; align-items:center; padding:5px 0;
+  border-bottom:1px solid var(--line); }
+.sch-m{ font-variant-numeric:tabular-nums; color:var(--ink-2); }
+.sch-t{ overflow-wrap:anywhere; min-width:0; }
+.sch-c{ justify-self:start; font-size:var(--fs-13); font-variant-numeric:tabular-nums; }
+.sch-in{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+.shell.sp .sch-row{ grid-template-columns:3em minmax(0,1fr); }
+.shell.sp .sch-row .sch-c{ grid-column:2; }
+.shell.sp .sch-row .sch-in{ grid-column:1 / -1; }
 
 /* ── 月ページ ── */
 .m-head{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin-bottom:10px; }
@@ -349,13 +361,96 @@ div.fld{ min-height:2.1em; white-space:pre-wrap; overflow-wrap:anywhere; }
 .imp-btns button:first-child{ border-radius:var(--ctl-radius) 0 0 var(--ctl-radius); }
 .imp-btns button:last-child{ border-radius:0 var(--ctl-radius) var(--ctl-radius) 0; }
 .imp-btns button[aria-pressed="true"]{ background:var(--tab-on-bg); border-color:var(--tab-on-bd); color:var(--tab-on-fg); font-weight:700; }
+
+/* ── 共通の小物 ── */
+[hidden]{ display:none !important; }
+a.btn{ display:inline-block; text-decoration:none; }
+.tabs{ display:flex; gap:var(--tab-gap); border-bottom:2px solid var(--tab-on-bd); }
+.tab{ font-family:var(--sans); font-size:var(--fs-13); font-weight:700; line-height:1.4; padding:6px 14px; color:var(--ink-2); text-decoration:none;
+  background:var(--tab-bg); border:1px solid var(--card-bd); border-bottom:0; border-radius:var(--tab-radius) var(--tab-radius) 0 0; }
+.tab:hover{ color:var(--ink); background:var(--soft); }
+.tab[aria-selected="true"]{ color:var(--tab-on-fg); background:var(--tab-on-bg); border-color:var(--tab-on-bd); }
+.tab:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; }
+.check{ display:flex; align-items:center; gap:6px; cursor:pointer; font-size:var(--fs-13); }
+.m-week.focus{ border-color:var(--info); }
+.shell.sp .m-week,.shell.sp [data-section],.shell.sp .r-sec{ scroll-margin-top:52px; }
+
+/* ── ホーム ── */
+.home,.notes,.reviews,.search{ max-width:880px; }
+.h-notice{ text-decoration:none; }
+.h-notice:hover{ text-decoration:underline; }
+.h-notice .h-go{ margin-left:auto; font-weight:700; }
+.h-daily{ display:flex; flex-direction:column; gap:4px; }
+.h-daily-head{ display:flex; align-items:center; gap:8px; }
+.h-daily-head h2{ margin:0; flex:1 1 auto; }
+.h-daily-text{ font-size:var(--fs-16); font-weight:700; white-space:pre-wrap; overflow-wrap:anywhere; }
+.h-daily-sub{ font-size:var(--fs-13); color:var(--ink-2); white-space:pre-wrap; overflow-wrap:anywhere; }
+.h-weeks{ display:flex; flex-direction:column; gap:10px; }
+.h-week{ display:flex; flex-direction:column; gap:4px; }
+.h-week + .h-week{ border-top:1px solid var(--line); padding-top:10px; }
+.h-week h2,.h-last h2{ margin:0 0 4px; }
+.h-cap{ font-size:var(--fs-13); font-weight:400; color:var(--ink-2); margin-left:8px; }
+.h-rows{ display:flex; flex-direction:column; gap:4px; }
+.h-row{ display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; padding:5px 8px; color:var(--ink); text-decoration:none; background:var(--card);
+  border:1px solid var(--card-bd); border-left:3px solid var(--card-bd); border-radius:var(--ctl-radius); }
+.h-row:hover{ border-color:var(--line-strong); }
+.h-row.imp3{ background:var(--warn-bg); border-left-color:var(--warn); }
+.h-row.imp3 .h-title{ font-weight:700; }
+.h-imp{ min-width:3.2em; font-size:var(--fs-13); white-space:nowrap; }
+.h-title{ flex:1 1 12em; min-width:0; overflow-wrap:anywhere; }
+.h-memo{ font-size:var(--fs-12); font-weight:700; color:var(--ink-2); white-space:nowrap; }
+.h-fold{ align-self:flex-start; font-family:var(--sans); font-size:var(--fs-13); color:var(--ink-2); background:none; border:0; padding:3px 2px; cursor:pointer; }
+.h-fold:hover{ color:var(--ink); text-decoration:underline; }
+.h-fold:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; }
+.h-past{ display:flex; flex-direction:column; gap:4px; }
+.h-past + .h-past{ margin-top:8px; }
+.h-past-year{ font-size:var(--fs-13); font-weight:700; font-variant-numeric:tabular-nums; }
+.h-past-item{ display:flex; flex-direction:column; gap:1px; padding:3px 8px; border-left:3px solid var(--card-bd); color:var(--ink); text-decoration:none; }
+.h-past-item:hover{ background:var(--soft); }
+.h-past-title{ font-size:var(--fs-12); color:var(--ink-2); }
+.h-past-memo{ white-space:pre-wrap; overflow-wrap:anywhere; }
+
+/* ── ルール・格言 ── */
+.n-list{ display:flex; flex-direction:column; gap:8px; }
+.n-item{ display:flex; flex-direction:column; gap:6px; }
+.n-item.sel{ outline:2px solid var(--focus); outline-offset:-1px; }
+.n-item .btns{ margin:0; }
+.n-text{ font-size:var(--fs-15); font-weight:700; white-space:pre-wrap; overflow-wrap:anywhere; }
+.n-text.empty{ font-weight:400; color:var(--ink-3); }
+.n-row{ display:flex; gap:10px; font-size:var(--fs-13); min-width:0; }
+.n-cap{ flex:0 0 7em; font-size:var(--fs-12); font-weight:700; color:var(--ink-2); }
+.n-reason{ white-space:pre-wrap; overflow-wrap:anywhere; min-width:0; }
+.n-links{ display:flex; flex-wrap:wrap; gap:2px 12px; min-width:0; }
+.n-link.gone{ color:var(--ink-3); }
+.shell.sp .n-row{ flex-direction:column; gap:1px; }
+.shell.sp .n-cap{ flex:none; }
+
+/* ── 振り返り ── */
+.r-head{ display:flex; gap:8px; align-items:center; }
+.r-head .fld{ width:auto; }
+.r-sec h2{ margin-bottom:6px; }
+.r-sec.sel{ outline:2px solid var(--focus); outline-offset:-1px; }
+
+/* ── 検索 ── */
+.s-bar{ display:flex; flex-wrap:wrap; gap:8px; }
+.s-bar .fld{ width:auto; }
+.s-bar .s-q{ flex:1 1 240px; min-width:0; }
+.shell.sp .s-bar .s-q{ flex-basis:100%; }
+.shell.sp .s-bar select.fld{ flex:1 1 40%; min-width:0; }
+.s-results{ display:flex; flex-direction:column; gap:6px; }
+.s-item{ display:flex; flex-direction:column; gap:2px; color:var(--ink); text-decoration:none; }
+.s-item:hover{ border-color:var(--line-strong); }
+.s-meta{ display:flex; gap:8px; align-items:center; font-size:var(--fs-12); color:var(--ink-2); font-variant-numeric:tabular-nums; }
+.s-meta .m-tag{ margin-left:0; }
+.s-title{ font-size:var(--fs-15); font-weight:700; overflow-wrap:anywhere; }
+.s-snip{ font-size:var(--fs-13); color:var(--ink-2); overflow-wrap:anywhere; }
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script>(() => {
 'use strict';
-const APP_VERSION = "2026-12-10 14:31";
+const APP_VERSION = "2026-12-10 14:46";
 // ---- core/util.js ----
 // 日付の土台。日付は 'YYYY-MM-DD' の文字列、計算は Date.UTC で行う（端末の時差に左右されない）
 
@@ -1537,13 +1632,100 @@ function field(label, control, hint) {
 }
 
 // ---- ui/view-settings.js ----
-// 設定（設計書 8.7）。この版は接続の欄だけ
+// 設定（設計書 8.7）。#/settings（?sec=<区画>&year=<年> でその区画へ送り、実日付の入力一覧の年を選ぶ）
 // ctx.settings() → 今の設定、ctx.applySettings(next) → 'saved'|'switched'|'cancel'、ctx.testConnection(s) → { kind, text }、ctx.clearToken()
 
 
-function renderSettings(ctx, el) {
+
+
+
+// 開いているあいだだけ覚える選択（描き直しても残す）
+const setUi = { schedYear: 0, schedAll: false };
+let setAppliedHash = '';   // URL の指定（?sec・?year）は場所が替わったときだけ当てる（データの描き直しでは当て直さない）
+
+function renderSettings(ctx, el, route) {
   ctx.setTitle('設定');
-  el.appendChild(h('div', { class: 'stack settings' }, setConnection(ctx)));
+  const p = route ? route.params : new URLSearchParams();
+  const fresh = location.hash !== setAppliedHash;
+  setAppliedHash = location.hash;
+  const ty = parseYmd(ctx.today).y;
+  if (fresh && /^\d{4}$/.test(p.get('year') || '')) setUi.schedYear = Number(p.get('year'));
+  if (!setUi.schedYear) setUi.schedYear = ty;
+  el.appendChild(h('div', { class: 'stack settings' }, setConnection(ctx), setSchedule(ctx)));
+  const want = p.get('sec');
+  if (fresh && want) {
+    const sec = [...el.querySelectorAll('[data-section]')].find(s => s.dataset.section === want);
+    if (sec) sec.scrollIntoView({ block: 'start' });
+  }
+}
+
+const setInYear = (y, v) => v === '' || (/^\d{4}-\d{2}-\d{2}$/.test(v) && v >= `${y}-01-01` && v <= `${y}-12-31`);
+const setTplSort = (a, b) => a.month - b.month || a.week - b.week || (a.order ?? 0) - (b.order ?? 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+// 実日付の入力一覧（設計書 6.5・8.7）：公表日程の定例を月順に並べ、年を選んで日付を続けて入れる。
+// 「規則で決まる定例も出す」で、規則で計算した日付の上書きも同じ一覧から入れる
+function setSchedule(ctx) {
+  const sec = h('section', { class: 'card', 'data-section': 'schedule' });
+  const ty = parseYmd(ctx.today).y;
+  const draw = () => {
+    clear(sec);
+    const y = setUi.schedYear;
+    const years = [...new Set([ty, ty + 1, y])].sort((a, b) => a - b);
+    const yearSel = h('select', { class: 'fld', 'data-role': 'sched-year', 'aria-label': '年', value: String(y), onchange: e => {
+      setUi.schedYear = Number(e.target.value);
+      draw();
+    } }, years.map(v => h('option', { value: v }, `${v}年`)));
+    const all = h('input', { type: 'checkbox', 'data-role': 'sched-all', checked: setUi.schedAll, onchange: e => {
+      setUi.schedAll = e.target.checked;
+      draw();
+    } });
+    const list = alive(ctx.db.master.templates).filter(t => t.active && t.dateRule
+      && (t.dateRule.kind === 'scheduled' || (setUi.schedAll && t.dateRule.kind === 'rule'))).sort(setTplSort);
+    const missing = h('span', { class: 'hint', 'data-role': 'sched-missing' });
+    const count = () => {
+      const yd = ctx.db.years[y];
+      const dated = new Set(alive(yd && yd.entries).filter(e => e.templateId && e.date).map(e => e.templateId));
+      missing.textContent = `公表日程の未入力 ${list.filter(t => t.dateRule.kind === 'scheduled' && !dated.has(t.id)).length}件`;
+    };
+    const cal = ctx.cal();
+    sec.append(h('h2', {}, '実日付の入力一覧'),
+      h('div', { class: 'set-bar' }, yearSel, h('label', { class: 'check' }, all, '規則で決まる定例も出す（計算した日付の上書き）'), missing),
+      list.length ? h('div', { class: 'sch-list' }, list.map(t => setSchedRow(ctx, t, y, cal, count))) : h('div', { class: 'hint' }, '公表日程の定例は無い'));
+    count();
+  };
+  draw();
+  return sec;
+}
+
+function setSchedRow(ctx, t, y, cal, onChanged) {
+  const entryId = `e-${t.id}`;
+  const current = () => ((ctx.db.years[y] && ctx.db.years[y].entries) || []).find(e => e.id === entryId) || null;
+  const e0 = current();
+  const r = evalDateRule(t.dateRule, y, t.month, cal);
+  const days = r.dates.map(d => (d.startsWith(`${y}-`) ? fmtMd(d) : d)).join('・');
+  const calc = r.kind === 'fixed' ? `計算 ${days}` : r.kind === 'guess' ? `目安 ${days}` : '目安なし';
+  const input = h('input', { class: 'fld', type: 'date', 'data-field': 'date', min: `${y}-01-01`, max: `${y}-12-31`,
+    'aria-label': `${t.title} の実日付`, value: e0 && !e0.deleted ? e0.date || '' : '' });
+  const hint = h('span', { class: 'hint' });
+  input.addEventListener('change', () => {
+    const v = input.value;
+    const ok = setInYear(y, v);
+    input.classList.toggle('err', !ok);
+    hint.className = ok ? 'hint' : 'hint err';
+    hint.textContent = ok ? '' : `${y}年の日付だけ入る`;
+    if (!ok) return;
+    const found = current();
+    if (!v && (!found || found.deleted)) return;   // 記録が無いまま空を入れても何も作らない
+    const e = upsertTemplateEntry({ entries: found ? [uiClone(found)] : [] }, t, { date: v });
+    ctx.edit(`years/${y}.json`, 'entries', e, `${y}年${t.month}月 ${t.title} の実日付を更新`);
+    onChanged();
+  });
+  input.addEventListener('blur', () => ctx.sync.flush());
+  return h('div', { class: 'sch-row', 'data-role': 'sched', 'data-id': t.id },
+    h('span', { class: 'sch-m' }, `${t.month}月`),
+    h('span', { class: 'sch-t' }, t.title, t.dateText ? h('span', { class: 'hint' }, `　${t.dateText}`) : null),
+    h('span', { class: r.kind === 'guess' ? 'sch-c dt guess' : 'sch-c' }, calc),
+    h('span', { class: 'sch-in' }, input, hint));
 }
 
 function setConnection(ctx) {
@@ -1892,6 +2074,7 @@ function week0Of(w) {
 
 // ---- ui/view-month.js ----
 // 月ページ（設計書 8.3・8.8・8.9）。#/month/<年>/<月>（詳細は ?d=<itemKey>、臨時の追加は ?add=<週>&date=<日付>）
+// ・?w=<週>（ホームの「メモを書く」）：表示の好みにかかわらず週ごとの一覧で開き、その週へ送る。切り替えを押すと外れる
 // ・上部：年・月・表示の切り替え（カレンダー／週ごとの一覧。kc.view に覚える）・絞り込み（重要度・カテゴリ）
 // ・カレンダー：月曜始まり。PC はマスにイベント名（★★★は太字、入りきらない分は「他 n件」）、スマホは★★★の件数の印だけ
 //   時期だけの物はカレンダーの上に帯、日付の無い物はカレンダーの下。日を押すとその日の一覧をカレンダーの下に出す
@@ -1912,6 +2095,7 @@ function monthHash(y, m, p = {}) {
   if (p.d) q.set('d', p.d);
   if (p.add) q.set('add', String(p.add));
   if (p.date) q.set('date', p.date);
+  if (p.w) q.set('w', String(p.w));
   const s = q.toString();
   return `#/month/${y}/${m}${s ? `?${s}` : ''}`;
 }
@@ -1921,7 +2105,8 @@ function renderMonth(ctx, el, route) {
   const m = Number(route.parts[2]);
   const keep = monthState && monthState.y === y && monthState.m === m;
   if (!keep) monthPushed = false;
-  const st = { ctx, el, y, m, route, selDay: keep ? monthState.selDay : null };
+  const fw = Number(route.params.get('w'));
+  const st = { ctx, el, y, m, route, selDay: keep ? monthState.selDay : null, focusWeek: Number.isInteger(fw) && fw >= 1 && fw <= 4 ? fw : 0 };
   monthState = st;
   ctx.setTitle(`${y}年${m}月`);
   st.body = h('div', { class: 'm-body', 'data-role': 'list' });
@@ -1931,7 +2116,17 @@ function renderMonth(ctx, el, route) {
   el.appendChild(st.lay);
   monthDrawBody(st);
   monthDrawSide(st);
+  if (st.focusWeek) {
+    const wk = st.body.querySelector(`[data-role="week"][data-week="${st.focusWeek}"]`);
+    if (wk) {
+      wk.classList.add('focus');
+      wk.scrollIntoView({ block: 'start' });
+    }
+  }
 }
+
+// ?w= で開いたあいだは週ごとの一覧（kc.view は書き換えない）
+const monthMode = st => (st.focusWeek ? 'list' : st.ctx.viewMode());
 
 // 同じ年月の中で ?d= などが替わっただけなら、詳細だけを差し替える
 function updateMonth(ctx, el, route) {
@@ -1955,10 +2150,15 @@ function monthHead(st) {
   const months = h('div', { class: 'm-months', 'data-role': 'months', role: 'group', 'aria-label': '月' },
     Array.from({ length: 12 }, (_, i) => h('button', { type: 'button', class: 'mbtn', 'data-month': i + 1, 'aria-pressed': String(i + 1 === m),
       onclick: () => ctx.go(monthHash(y, i + 1)) }, `${i + 1}月`)));
-  const mode = ctx.viewMode();
+  const mode = monthMode(st);
   const toggle = h('div', { class: 'seg', 'data-role': 'view-toggle', role: 'group', 'aria-label': '表示' });
   for (const [v, label] of [['calendar', 'カレンダー'], ['list', '週ごとの一覧']]) {
     toggle.appendChild(h('button', { type: 'button', 'data-view': v, 'aria-pressed': String(mode === v), onclick: () => {
+      if (st.focusWeek) {
+        st.focusWeek = 0;
+        const p = st.route.params;
+        ctx.go(monthHash(y, m, { d: p.get('d'), add: p.get('add'), date: p.get('date') }), { replace: true });
+      }
       ctx.setViewMode(v);
       for (const b of toggle.children) b.setAttribute('aria-pressed', String(b.dataset.view === v));
       monthDrawBody(st);
@@ -1987,7 +2187,7 @@ function monthPass(i) {
 function monthDrawBody(st) {
   const box = clear(st.body);
   const items = monthItems(st.ctx.db, st.y, st.m, st.ctx.cal()).filter(monthPass);
-  box.appendChild(st.ctx.viewMode() === 'list' ? monthList(st, items) : monthCalendar(st, items));
+  box.appendChild(monthMode(st) === 'list' ? monthList(st, items) : monthCalendar(st, items));
   box.appendChild(monthReview(st));
   monthMarkSelected(st);
 }
@@ -2028,7 +2228,7 @@ function monthDrawSide(st) {
 function monthOpen(st, params) {
   const open = !!(st.route.params.get('d') || st.route.params.get('add'));
   if (!open) monthPushed = true;
-  st.ctx.go(monthHash(st.y, st.m, params), { replace: open });
+  st.ctx.go(monthHash(st.y, st.m, { ...params, w: st.focusWeek }), { replace: open });
 }
 
 function monthClose(st) {
@@ -2036,7 +2236,7 @@ function monthClose(st) {
     monthPushed = false;
     history.back();
   } else {
-    st.ctx.go(monthHash(st.y, st.m), { replace: true });
+    st.ctx.go(monthHash(st.y, st.m, { w: st.focusWeek }), { replace: true });
   }
 }
 
@@ -2205,11 +2405,415 @@ function monthReview(st) {
   return h('section', { class: 'card m-review' }, h('h3', {}, '今月の振り返り'), ta);
 }
 
+// ---- ui/view-notes.js ----
+// ルール・格言（設計書 8.4）。#/notes/rule|proverb（?add=1 で追加、?edit=<id> で編集、?id=<id> でその1件に印）
+// ・タブでルールと格言を切り替える。一覧は本文・理由（格言は出典）・きっかけのリンク。並びは作った順
+// ・きっかけを押すと、その年・月の詳細を開く。記録が削除印付き・見つからないなら「（削除された記録）」で押せない
+// ・追加は「追加」で確定（本文が空なら足さない）。編集は打つたびに保存。削除は確認を挟む
+
+
+
+
+
+const NOTES_KIND = {
+  rule: { name: 'ルール', reason: 'なぜ守るか' },
+  proverb: { name: '格言', reason: '出典・誰の言葉' },
+};
+
+const notesSorted = (ctx, kind) => alive(ctx.db.master.notes).filter(n => n.kind === kind).slice()
+  .sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+
+// きっかけ（{year, entryId}）→ { label, hash }。記録が削除印付き・見つからないなら hash は null
+// places：年 → placeYear の結果（同じ描画の中で使い回す）
+function noteLinkInfo(ctx, link, places = new Map()) {
+  const gone = { label: '（削除された記録）', hash: null };
+  const y = Number(link && link.year);
+  const yd = ctx.db.years[y];
+  const e = yd && alive(yd.entries).find(x => x.id === link.entryId);
+  if (!e) return gone;
+  if (!places.has(y)) places.set(y, placeYear(ctx.db, y, ctx.cal()));
+  const key = e.templateId ? `t:${e.templateId}` : `a:${e.id}`;
+  const it = places.get(y).find(i => i.key === key);
+  if (!it) return gone;
+  return { label: `${y}年${it.month}月 ${it.title}`, hash: monthHash(y, it.month, { d: key }) };
+}
+
+function noteLinkEl(info) {
+  return info.hash
+    ? h('a', { class: 'n-link', 'data-role': 'note-link', href: info.hash }, info.label)
+    : h('span', { class: 'n-link gone', 'data-role': 'note-link' }, info.label);
+}
+
+function renderNotes(ctx, el, route) {
+  const kind = route.parts[1] === 'proverb' ? 'proverb' : 'rule';
+  const K = NOTES_KIND[kind];
+  const p = route.params;
+  ctx.setTitle('ルール・格言');
+  // 編集・印の対象が別の種類なら、その種類のタブへ移す
+  const target = p.get('edit') || p.get('id');
+  const tn = target ? alive(ctx.db.master.notes).find(n => n.id === target) : null;
+  if (tn && tn.kind !== kind && NOTES_KIND[tn.kind]) {
+    ctx.go(`#/notes/${tn.kind}?${p.get('edit') ? 'edit' : 'id'}=${encodeURIComponent(target)}`, { replace: true });
+    return;
+  }
+  const back = () => ctx.go(`#/notes/${kind}`, { replace: true });
+  const places = new Map();
+  const list = h('div', { class: 'n-list', 'data-role': 'notes' });
+  const draw = () => {
+    while (list.firstChild) list.removeChild(list.firstChild);
+    const notes = notesSorted(ctx, kind);
+    if (!notes.length && p.get('add') !== '1') list.appendChild(h('div', { class: 'hint' }, `${K.name}はまだ無い`));
+    for (const n of notes) {
+      list.appendChild(n.id === p.get('edit') ? notesEditor(ctx, n, K, back) : notesCard(ctx, n, K, places, p.get('id'), draw));
+    }
+  };
+  const tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': '種類' },
+    Object.entries(NOTES_KIND).map(([k, v]) => h('a', { class: 'tab', role: 'tab', 'data-role': 'notes-tab', 'data-kind': k,
+      href: `#/notes/${k}`, 'aria-selected': String(k === kind) }, v.name)));
+  const add = h('button', { type: 'button', class: 'btn primary', 'data-role': 'note-add',
+    onclick: () => ctx.go(`#/notes/${kind}?add=1`, { replace: true }) }, `${K.name}を追加`);
+  el.appendChild(h('div', { class: 'stack notes' }, tabs,
+    p.get('add') === '1' ? notesAddForm(ctx, kind, K, back) : h('div', { class: 'btns' }, add),
+    list));
+  draw();
+  const focus = list.querySelector('[data-role="note-form"], .n-item.sel');
+  if (focus) focus.scrollIntoView({ block: 'nearest' });
+}
+
+function notesCard(ctx, n, K, places, markId, redraw) {
+  const links = (n.links || []).map(l => noteLinkEl(noteLinkInfo(ctx, l, places)));
+  const del = h('button', { type: 'button', class: 'btn small', 'data-role': 'note-delete', onclick: () => {
+    if (!window.confirm(`この${K.name}を削除する？`)) return;
+    ctx.edit('master.json', 'notes', { ...uiClone(n), deleted: true }, `${K.name}を削除`);
+    ctx.sync.flush();
+    redraw();
+  } }, '削除');
+  const text = String(n.text || '');
+  return h('article', { class: `card n-item${n.id === markId ? ' sel' : ''}`, 'data-role': 'note', 'data-id': n.id },
+    h('div', { class: text.trim() ? 'n-text' : 'n-text empty' }, text.trim() ? text : '（本文が空）'),
+    n.reason ? h('div', { class: 'n-row' }, h('span', { class: 'n-cap' }, K.reason), h('span', { class: 'n-reason' }, n.reason)) : null,
+    links.length ? h('div', { class: 'n-row' }, h('span', { class: 'n-cap' }, 'きっかけ'), h('span', { class: 'n-links' }, links)) : null,
+    h('div', { class: 'btns' },
+      h('button', { type: 'button', class: 'btn small', 'data-role': 'note-edit',
+        onclick: () => ctx.go(`#/notes/${n.kind}?edit=${encodeURIComponent(n.id)}`, { replace: true }) }, '編集'),
+      del));
+}
+
+// 既にある1件の編集。打つたびに保存し、欄を離れたらすぐ保存を試みる
+function notesEditor(ctx, n, K, onClose) {
+  const cur = () => ctx.db.master.notes.find(x => x.id === n.id) || n;
+  const save = patch => ctx.edit('master.json', 'notes', { ...uiClone(cur()), ...patch }, `${K.name}を更新`);
+  const text = h('textarea', { class: 'fld', 'data-field': 'text', rows: 3, value: n.text || '' });
+  const reason = h('textarea', { class: 'fld', 'data-field': 'reason', rows: 3, value: n.reason || '' });
+  text.addEventListener('input', () => save({ text: text.value }));
+  reason.addEventListener('input', () => save({ reason: reason.value }));
+  for (const x of [text, reason]) x.addEventListener('change', () => ctx.sync.flush());
+  const places = new Map();
+  const links = (n.links || []).map(l => noteLinkEl(noteLinkInfo(ctx, l, places)));
+  return h('article', { class: 'card n-item n-edit', 'data-role': 'note-form', 'data-id': n.id },
+    field('本文', text), field(K.reason, reason),
+    links.length ? h('div', { class: 'n-row' }, h('span', { class: 'n-cap' }, 'きっかけ'), h('span', { class: 'n-links' }, links)) : null,
+    h('div', { class: 'btns' },
+      h('button', { type: 'button', class: 'btn', 'data-role': 'note-close', onclick: () => {
+        ctx.sync.flush();
+        onClose();
+      } }, '閉じる'),
+      h('button', { type: 'button', class: 'btn del', 'data-role': 'note-delete', onclick: () => {
+        if (!window.confirm(`この${K.name}を削除する？`)) return;
+        ctx.edit('master.json', 'notes', { ...uiClone(cur()), deleted: true }, `${K.name}を削除`);
+        ctx.sync.flush();
+        onClose();
+      } }, '削除')));
+}
+
+// 新しい1件。「追加」で確定する（本文が空なら足さない）
+function notesAddForm(ctx, kind, K, onClose) {
+  const text = h('textarea', { class: 'fld', 'data-field': 'text', rows: 3 });
+  const reason = h('textarea', { class: 'fld', 'data-field': 'reason', rows: 3 });
+  const hint = h('span', { class: 'hint' });
+  text.addEventListener('input', () => {
+    text.classList.remove('req');
+    hint.className = 'hint';
+    hint.textContent = '';
+  });
+  const save = () => {
+    if (!text.value.trim()) {
+      text.classList.add('req');
+      hint.className = 'hint req';
+      hint.textContent = '本文を入れる';
+      text.focus();
+      return;
+    }
+    const note = { id: newId('n'), kind, text: text.value, reason: reason.value, links: [], createdAt: new Date().toISOString(), deleted: false };
+    ctx.edit('master.json', 'notes', note, `${K.name}を追加`);
+    ctx.sync.flush();
+    onClose();
+  };
+  return h('section', { class: 'card n-item n-edit', 'data-role': 'note-form' },
+    h('h2', {}, `${K.name}を追加`),
+    field('本文', text, hint), field(K.reason, reason),
+    h('div', { class: 'btns' },
+      h('button', { type: 'button', class: 'btn primary', 'data-role': 'note-save', onclick: save }, '追加'),
+      h('button', { type: 'button', class: 'btn', 'data-role': 'note-cancel', onclick: onClose }, 'やめる')));
+}
+
+// ---- ui/view-home.js ----
+// ホーム（設計書 8.2）。#/home
+// ・見出しは「YYYY年M月 第n週」。12月は「来年の日程が未入力 n件」を出し、実日付の入力一覧（設定）へ案内する
+// ・今日の1件：ルール・格言（本文が空の物は除く）から日付で決まる1件。「次へ」で送る（開いているあいだだけ）
+// ・今週・来週：重要度の高い順。★★★は強調し、★★以下は「▸ ★★以下 n件」に畳む。行を押すとその月の詳細を開く
+// ・去年の今ごろ：過去の同じ月・週で、メモのある記録を新しい年から（最大5年分）
+// ・「メモを書く」は今週の月ページを、その週の一覧で開く（#/month/<年>/<月>?w=<週>。表示の好みは変えない）
+
+
+
+
+
+
+
+let homeDailyDay = '';
+let homeDailyOffset = 0;   // 「次へ」で送った数。日が替われば 0 に戻す
+
+function renderHome(ctx, el) {
+  const cw = currentWeek(ctx.today);
+  const cal = ctx.cal();
+  ctx.setTitle(`${cw.year}年${cw.month}月 第${cw.week}週`);
+  const parts = [];
+  if (cw.month === 12) {
+    const n = unscheduledCount(ctx.db, cw.year + 1);
+    if (n > 0) {
+      parts.push(h('a', { class: 'st warn h-notice', 'data-role': 'unscheduled', href: `#/settings?sec=schedule&year=${cw.year + 1}` },
+        h('span', {}, `来年の日程が未入力 ${n}件`), h('span', { class: 'h-go' }, '実日付の入力一覧へ')));
+    }
+  }
+  parts.push(homeDaily(ctx));
+  parts.push(h('section', { class: 'card h-weeks' },
+    homeWeek(ctx, '今週', cw, cal, 'this-week'), homeWeek(ctx, '来週', nextWeek(cw), cal, 'next-week')));
+  parts.push(homeLastYear(ctx, cw, cal));
+  parts.push(h('div', { class: 'btns' },
+    h('a', { class: 'btn primary', 'data-role': 'write-memo', href: monthHash(cw.year, cw.month, { w: cw.week }) }, 'メモを書く')));
+  el.appendChild(h('div', { class: 'stack home' }, parts));
+}
+
+function homeDaily(ctx) {
+  if (homeDailyDay !== ctx.today) {
+    homeDailyDay = ctx.today;
+    homeDailyOffset = 0;
+  }
+  const list = alive(ctx.db.master.notes).filter(n => String(n.text || '').trim() !== '');
+  const box = h('section', { class: 'card h-daily', 'data-role': 'daily' });
+  const draw = () => {
+    clear(box);
+    const n = pickDaily(list, ctx.today, homeDailyOffset);
+    if (!n) {
+      delete box.dataset.id;
+      box.append(h('h2', {}, '今日の1件'), h('div', { class: 'hint' }, 'ルール・格言はまだ無い'),
+        h('a', { href: '#/notes/rule' }, 'ルール・格言を書く'));
+      return;
+    }
+    box.dataset.id = n.id;
+    const K = NOTES_KIND[n.kind] || NOTES_KIND.rule;
+    const places = new Map();
+    const links = (n.links || []).map(l => noteLinkEl(noteLinkInfo(ctx, l, places)));
+    box.append(
+      h('div', { class: 'h-daily-head' }, h('h2', {}, `今日の1件（${K.name}）`),
+        h('button', { type: 'button', class: 'btn small', 'data-role': 'daily-next', disabled: list.length < 2, onclick: () => {
+          homeDailyOffset++;
+          draw();
+        } }, '次へ')),
+      h('div', { class: 'h-daily-text' }, n.text),
+      n.reason ? h('div', { class: 'h-daily-sub' }, `${K.reason}：`, n.reason) : null,
+      links.length ? h('div', { class: 'h-daily-sub' }, 'きっかけ：', links) : null);
+  };
+  draw();
+  return box;
+}
+
+// 日付の見せ方（月ページと同じ）：入力・規則の日付、目安（点線）、時期、未定
+function homeDateLabel(i) {
+  if (i.dateKind === 'period') return h('span', { class: 'dt' }, i.dateText || `${i.month}/${i.period.from}〜${i.month}/${i.period.to}`);
+  if (!i.dates.length) return h('span', { class: 'dt none' }, i.dateText || '未定');
+  return h('span', { class: i.dateKind === 'guess' ? 'dt guess' : 'dt', title: i.dateKind === 'guess' ? '目安の日付' : null }, i.dates.map(fmtMd).join('・'));
+}
+
+function homeRow(i) {
+  return h('a', { class: `h-row imp${i.importance}`, 'data-role': 'home-item', 'data-key': i.key, href: monthHash(i.year, i.month, { d: i.key }) },
+    h('span', { class: 'h-imp' }, stars(i.importance)),
+    homeDateLabel(i),
+    h('span', { class: 'h-title' }, i.title),
+    i.memo.trim() ? h('span', { class: 'h-memo' }, 'メモあり') : null);
+}
+
+function homeWeek(ctx, label, wk, cal, role) {
+  const imp = i => Number(i.importance) || 0;
+  const items = weekItems(ctx.db, wk, cal).slice().sort((a, b) => imp(b) - imp(a));   // 同じ重要度は月ページの並び
+  const top = items.filter(i => imp(i) >= 3);
+  const rest = items.filter(i => imp(i) < 3);
+  const cap = `${wk.year === parseYmd(ctx.today).y ? '' : `${wk.year}年`}${wk.month}月第${wk.week}週`;
+  let body;
+  if (!items.length) body = h('div', { class: 'hint' }, 'イベントなし');
+  else {
+    const restBox = h('div', { class: 'h-rows', hidden: true }, rest.map(homeRow));
+    const foldText = open => `${open ? '▾' : '▸'} ★★以下 ${rest.length}件`;
+    const fold = rest.length ? h('button', { type: 'button', class: 'h-fold', 'data-role': 'fold', 'aria-expanded': 'false', onclick: () => {
+      const open = restBox.hidden;
+      restBox.hidden = !open;
+      fold.textContent = foldText(open);
+      fold.setAttribute('aria-expanded', String(open));
+    } }, foldText(false)) : null;
+    body = [top.length ? h('div', { class: 'h-rows' }, top.map(homeRow)) : null, fold, restBox];
+  }
+  return h('div', { class: 'h-week', 'data-role': role }, h('h2', {}, label, h('span', { class: 'h-cap' }, cap)), body);
+}
+
+function homeLastYear(ctx, cw, cal) {
+  const past = pastSameWeek(ctx.db, cw, cal);
+  return h('section', { class: 'card h-last', 'data-role': 'last-year' },
+    h('h2', {}, '去年の今ごろ', h('span', { class: 'h-cap' }, `${cw.month}月第${cw.week}週`)),
+    past.length ? past.map(g => h('div', { class: 'h-past', 'data-year': g.year },
+      h('div', { class: 'h-past-year' }, `${g.year}年`),
+      g.items.map(i => h('a', { class: 'h-past-item', 'data-key': i.key, href: monthHash(g.year, i.month, { d: i.key }) },
+        h('span', { class: 'h-past-title' }, i.title), h('span', { class: 'h-past-memo' }, i.memo)))))
+      : h('div', { class: 'hint' }, 'メモのある記録はまだ無い'));
+}
+
+// ---- ui/view-reviews.js ----
+// 振り返り（設計書 8.5）。#/reviews/<年>（?m=<月> でその欄へ。0 は年の総括）
+// 年の総括（rv-00）と 1〜12月（rv-01〜rv-12）の欄を縦に並べ、その場で直す（打つたびに保存、欄を離れたらすぐ保存を試みる）
+
+
+
+
+const rvId = m => `rv-${String(m).padStart(2, '0')}`;
+
+function renderReviews(ctx, el, route) {
+  const y = Number(route.parts[1]);
+  ctx.setTitle(`${y}年の振り返り`);
+  const ty = parseYmd(ctx.today).y;
+  const years = [...new Set([...Object.keys(ctx.db.years).map(Number), ty, ty + 1, y])].filter(Number.isFinite).sort((a, b) => a - b);
+  const yearSel = h('select', { class: 'fld', 'data-role': 'year', 'aria-label': '年', value: String(y),
+    onchange: e => ctx.go(`#/reviews/${e.target.value}`) }, years.map(v => h('option', { value: v }, `${v}年`)));
+  const yd = ctx.db.years[y];
+  const textOf = m => {
+    const r = yd ? alive(yd.reviews).find(x => x.id === rvId(m)) : null;
+    return r ? r.text || '' : '';
+  };
+  const box = m => {
+    const name = m ? `${m}月` : `${y}年の総括`;
+    const ta = h('textarea', { class: 'fld', rows: m ? 3 : 5, 'data-role': m ? 'review' : 'year-review', 'data-month': m || null,
+      'aria-label': name, value: textOf(m) });
+    ta.addEventListener('input', () => ctx.edit(`years/${y}.json`, 'reviews', { id: rvId(m), month: m, text: ta.value, deleted: false },
+      m ? `${y}年${m}月 振り返りを更新` : `${y}年 総括を更新`));
+    ta.addEventListener('change', () => ctx.sync.flush());
+    return h('section', { class: 'card r-sec', 'data-sec': m }, h('h2', {}, name), ta);
+  };
+  const secs = Array.from({ length: 13 }, (_, m) => box(m));
+  el.appendChild(h('div', { class: 'stack reviews' }, h('div', { class: 'r-head' }, yearSel), secs));
+  const want = Number(route.params.get('m'));
+  if (route.params.has('m') && Number.isInteger(want) && want >= 0 && want <= 12) {
+    secs[want].classList.add('sel');
+    secs[want].scrollIntoView({ block: 'start' });
+  }
+}
+
+// ---- ui/view-search.js ----
+// 検索（設計書 8.6）。#/search
+// ・文字で全文検索（searchAll）。絞り込みは年・重要度・カテゴリ・種類。打つたびに探し直す
+// ・結果を押すと該当する画面を開く：定例・記録・臨時 → 月ページの詳細、振り返り → 振り返りのその欄、ルール・格言 → その1件に印
+// ・問い合わせと絞り込みは開いているあいだだけ覚える（戻ったとき結果が残る）
+
+
+
+
+
+
+const findState = { q: '', year: '', imp: '', cat: '', type: '' };
+const FIND_TYPES = [['template', '定例'], ['entry', '年の記録'], ['adhoc', '臨時'], ['review', '振り返り'], ['note', 'ルール・格言']];
+const FIND_TYPE_NAME = Object.fromEntries(FIND_TYPES);
+
+function renderSearch(ctx, el) {
+  ctx.setTitle('検索');
+  const years = Object.keys(ctx.db.years).map(Number).filter(Number.isFinite).sort((a, b) => b - a);
+  const cats = alive(ctx.db.master.categories).slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  if (findState.year && !years.includes(Number(findState.year))) findState.year = '';
+  if (findState.cat && !cats.some(c => c.id === findState.cat)) findState.cat = '';
+  const qIn = h('input', { class: 'fld s-q', type: 'search', 'data-role': 'q', 'aria-label': '探す文字', autocomplete: 'off', value: findState.q });
+  const sel = (role, label, key, options) => h('select', { class: 'fld', 'data-role': role, 'aria-label': label, value: findState[key],
+    onchange: e => {
+      findState[key] = e.target.value;
+      run();
+    } }, options.map(([v, l]) => h('option', { value: v }, l)));
+  const bar = h('div', { class: 's-bar' }, qIn,
+    sel('filter-year', '年', 'year', [['', 'すべての年'], ...years.map(y => [String(y), `${y}年`])]),
+    sel('filter-importance', '重要度', 'imp', [['', 'すべての重要度'], ['2', '★★以上'], ['3', '★★★だけ']]),
+    sel('filter-category', 'カテゴリ', 'cat', [['', 'すべてのカテゴリ'], ...cats.map(c => [c.id, c.name])]),
+    sel('filter-type', '種類', 'type', [['', 'すべての種類'], ...FIND_TYPES]));
+  const count = h('div', { class: 'hint', 'data-role': 'count', 'aria-live': 'polite' });
+  const results = h('div', { class: 's-results', 'data-role': 'results' });
+  const run = () => {
+    findState.q = qIn.value;
+    clear(results);
+    if (!qIn.value.trim()) {
+      count.textContent = '文字を入れて探す';
+      return;
+    }
+    const f = {};
+    if (findState.year) f.year = Number(findState.year);
+    if (findState.imp) f.minImportance = Number(findState.imp);
+    if (findState.cat) f.categoryId = findState.cat;
+    if (findState.type) f.type = findState.type;
+    const cal = ctx.cal();
+    const list = searchAll(ctx.db, qIn.value, f, cal);
+    count.textContent = `${list.length}件`;
+    const places = new Map();
+    for (const r of list) results.appendChild(findResult(ctx, r, cal, places));
+  };
+  qIn.addEventListener('input', run);
+  el.appendChild(h('div', { class: 'stack search' }, bar, count, results));
+  run();
+}
+
+// 定例の結果は年を持たないので、今年（無ければ記録のある新しい年）の位置で開く
+function findHref(ctx, r, cal, places) {
+  if (r.type === 'review') return `#/reviews/${r.year}?m=${r.month}`;
+  if (r.type === 'note') {
+    const n = ctx.db.master.notes.find(x => x.id === r.noteId);
+    return `#/notes/${n && n.kind === 'proverb' ? 'proverb' : 'rule'}?id=${encodeURIComponent(r.noteId)}`;
+  }
+  const placed = y => {
+    if (!places.has(y)) places.set(y, placeYear(ctx.db, y, cal));
+    return places.get(y).find(i => i.key === r.itemKey) || null;
+  };
+  const ty = parseYmd(ctx.today).y;
+  const cands = r.year != null ? [r.year] : [ty, ...Object.keys(ctx.db.years).map(Number).filter(y => y !== ty).sort((a, b) => b - a)];
+  for (const y of cands) {
+    const it = placed(y);
+    if (it) return monthHash(y, it.month, { d: r.itemKey });
+  }
+  return monthHash(cands[0], r.month || 1, { d: r.itemKey });
+}
+
+function findResult(ctx, r, cal, places) {
+  let where = '';
+  if (r.type === 'template') where = `${r.month}月`;
+  else if (r.type === 'note') where = '';
+  else if (r.type === 'review') where = r.month ? `${r.year}年${r.month}月` : `${r.year}年`;
+  else where = `${r.year}年${r.month}月`;
+  return h('a', { class: 'card s-item', 'data-role': 'result', 'data-type': r.type, href: findHref(ctx, r, cal, places) },
+    h('div', { class: 's-meta' }, h('span', { class: 'm-tag' }, FIND_TYPE_NAME[r.type] || r.type), where ? h('span', {}, where) : null),
+    h('div', { class: 's-title' }, r.title || '（本文が空）'),
+    r.snippet ? h('div', { class: 's-snip' }, r.snippet) : null);
+}
+
 // ---- ui/app.js ----
 // 画面の起動と骨組み（ナビ・保存の状態・場所の切り替え）。build.js の FILES で常に最後に置く
 // 場所はハッシュ：#/home、#/month/<年>/<月>（詳細は ?d=<itemKey>）、#/notes/rule|proverb、#/reviews/<年>、#/search、#/settings
 // 端末の設定 kc.settings ＝ { mode: 'github'|'local', owner, repo, token }、表示の好み kc.view ＝ 'calendar'|'list'
 // 確認用（URL に ?today=YYYY-MM-DD があるときだけ）：今日を差し替える。window.__kc（sync を読む）と window.__kcTestStore（保存先の差し替え）
+
+
+
+
 
 
 
@@ -2244,11 +2848,14 @@ const APP_NAV = [
   { key: 'search', pc: '検索', sp: '検索' },
   { key: 'settings', pc: '設定', sp: '設定' },
 ];
-const APP_TITLES = { home: 'ホーム', notes: 'ルール・格言', reviews: '振り返り', search: '検索' };
 // 画面：{ render(ctx, el, route), update?(ctx, el, route) → 同じ画面の中で済ませたら true }
 const APP_VIEWS = {
-  settings: { render: renderSettings },
+  home: { render: renderHome },
   month: { render: renderMonth, update: updateMonth },
+  notes: { render: renderNotes },
+  reviews: { render: renderReviews },
+  search: { render: renderSearch },
+  settings: { render: renderSettings },
 };
 
 function appNavHref(key) {
@@ -2454,11 +3061,6 @@ function appDataSig() {
   return JSON.stringify(appSync.db.master) + JSON.stringify(appSync.db.years);
 }
 
-function appPlaceholder(ctx, el, route) {
-  ctx.setTitle(APP_TITLES[route.name] || '月イベント');
-  el.appendChild(h('div', { class: 'card' }, '準備中'));
-}
-
 // force：同じ画面でも描き直す（データが外から変わったとき）
 function appRenderView(force = true) {
   const route = parseRoute(location.hash);
@@ -2466,7 +3068,7 @@ function appRenderView(force = true) {
     if (a.dataset.nav === route.name) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
-  const view = APP_VIEWS[route.name] || { render: appPlaceholder };
+  const view = APP_VIEWS[route.name] || APP_VIEWS.home;
   const done = !force && appCurrent && appCurrent.name === route.name && view.update && view.update(appCtx, appEls.main, route);
   if (!done) {
     clear(appEls.main);

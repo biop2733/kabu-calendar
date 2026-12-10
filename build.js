@@ -25,6 +25,10 @@ export const FILES = [
   'ui/view-settings.js',
   'ui/view-detail.js',
   'ui/view-month.js',
+  'ui/view-notes.js',
+  'ui/view-home.js',
+  'ui/view-reviews.js',
+  'ui/view-search.js',
   'ui/app.js',
 ];
 

@@ -10,6 +10,10 @@ import { createGithubStore, StoreError } from '../store/github.js';
 import { createLocalStore } from '../store/local.js';
 import { renderSettings } from './view-settings.js';
 import { renderMonth, updateMonth } from './view-month.js';
+import { renderNotes } from './view-notes.js';
+import { renderHome } from './view-home.js';
+import { renderReviews } from './view-reviews.js';
+import { renderSearch } from './view-search.js';
 
 const APP_SETTINGS_KEY = 'kc.settings';
 const APP_VIEW_KEY = 'kc.view';
@@ -36,11 +40,14 @@ const APP_NAV = [
   { key: 'search', pc: '検索', sp: '検索' },
   { key: 'settings', pc: '設定', sp: '設定' },
 ];
-const APP_TITLES = { home: 'ホーム', notes: 'ルール・格言', reviews: '振り返り', search: '検索' };
 // 画面：{ render(ctx, el, route), update?(ctx, el, route) → 同じ画面の中で済ませたら true }
 const APP_VIEWS = {
-  settings: { render: renderSettings },
+  home: { render: renderHome },
   month: { render: renderMonth, update: updateMonth },
+  notes: { render: renderNotes },
+  reviews: { render: renderReviews },
+  search: { render: renderSearch },
+  settings: { render: renderSettings },
 };
 
 function appNavHref(key) {
@@ -246,11 +253,6 @@ function appDataSig() {
   return JSON.stringify(appSync.db.master) + JSON.stringify(appSync.db.years);
 }
 
-function appPlaceholder(ctx, el, route) {
-  ctx.setTitle(APP_TITLES[route.name] || '月イベント');
-  el.appendChild(h('div', { class: 'card' }, '準備中'));
-}
-
 // force：同じ画面でも描き直す（データが外から変わったとき）
 function appRenderView(force = true) {
   const route = parseRoute(location.hash);
@@ -258,7 +260,7 @@ function appRenderView(force = true) {
     if (a.dataset.nav === route.name) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
-  const view = APP_VIEWS[route.name] || { render: appPlaceholder };
+  const view = APP_VIEWS[route.name] || APP_VIEWS.home;
   const done = !force && appCurrent && appCurrent.name === route.name && view.update && view.update(appCtx, appEls.main, route);
   if (!done) {
     clear(appEls.main);
