@@ -55,7 +55,8 @@ function homeDaily(ctx) {
     const K = NOTES_KIND[n.kind] || NOTES_KIND.rule;
     const places = new Map();
     const links = (n.links || []).map(l => noteLinkEl(noteLinkInfo(ctx, l, places)));
-    box.append(
+    // append は null を「null」の文字にするので、無い物は除いてから渡す
+    box.append(...[
       h('div', { class: 'h-daily-head' }, h('h2', {}, `今日の1件（${K.name}）`),
         h('button', { type: 'button', class: 'btn small', 'data-role': 'daily-next', disabled: list.length < 2, onclick: () => {
           homeDailyOffset++;
@@ -63,7 +64,7 @@ function homeDaily(ctx) {
         } }, '次へ')),
       h('div', { class: 'h-daily-text' }, n.text),
       n.reason ? h('div', { class: 'h-daily-sub' }, `${K.reason}：`, n.reason) : null,
-      links.length ? h('div', { class: 'h-daily-sub' }, 'きっかけ：', links) : null);
+      links.length ? h('div', { class: 'h-daily-sub' }, 'きっかけ：', links) : null].filter(Boolean));
   };
   draw();
   return box;

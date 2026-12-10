@@ -193,6 +193,8 @@ let appCurrent = null;   // { name, view }
 
 const appCtx = {
   today: APP_TODAY,
+  fresh: true,   // 場所が替わって描いた（true）か、同じ場所をデータの変化で描き直した（false）か
+
   get db() {
     return appSync.db;
   },
@@ -253,9 +255,10 @@ function appDataSig() {
   return JSON.stringify(appSync.db.master) + JSON.stringify(appSync.db.years);
 }
 
-// force：同じ画面でも描き直す（データが外から変わったとき）
-function appRenderView(force = true) {
+// force：同じ画面でも描き直す（データが外から変わったとき）。fresh：場所が替わった（URL の指定を当て直してよい）
+function appRenderView(force = true, fresh = true) {
   const route = parseRoute(location.hash);
+  appCtx.fresh = fresh;
   for (const a of appRoot.querySelectorAll('[data-nav]')) {
     if (a.dataset.nav === route.name) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -294,7 +297,7 @@ function appRefreshView() {
   }
   const x = window.scrollX;
   const y = window.scrollY;
-  appRenderView(true);
+  appRenderView(true, false);
   window.scrollTo(x, y);
 }
 

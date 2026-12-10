@@ -29,7 +29,7 @@ function detailDateInput(y, value, onOk) {
   return { input, hint };
 }
 
-function detailImpButtons(value, onPick) {
+export function detailImpButtons(value, onPick) {
   const box = h('div', { class: 'imp-btns', 'data-field': 'importance', role: 'group', 'aria-label': '重要度' });
   for (const n of [1, 2, 3]) {
     box.appendChild(h('button', { type: 'button', 'data-value': n, 'aria-pressed': String(n === value), onclick: () => {
@@ -40,7 +40,7 @@ function detailImpButtons(value, onPick) {
   return box;
 }
 
-function detailCatSelect(ctx, value) {
+export function detailCatSelect(ctx, value) {
   const list = detailCats(ctx);
   const sel = h('select', { class: 'fld', 'data-field': 'categoryId', value: value || '' },
     list.some(c => c.id === value) ? null : h('option', { value: value || '' }, value ? '（削除したカテゴリ）' : '（なし）'),
@@ -48,7 +48,7 @@ function detailCatSelect(ctx, value) {
   return sel;
 }
 
-function detailWeekSelect(value) {
+export function detailWeekSelect(value) {
   return h('select', { class: 'fld', 'data-field': 'week', value: String(value || 1) },
     [1, 2, 3, 4].map(w => h('option', { value: w }, `第${w}週`)));
 }
