@@ -12,6 +12,7 @@ export const FILES = [
   'core/util.js',
   'core/holidays.js',
   'core/market.js',
+  'core/daterule.js',
 ];
 
 // build が script の先頭で定義する名前（ソースでは定義しない）
