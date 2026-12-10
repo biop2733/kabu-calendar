@@ -20,6 +20,7 @@ export const FILES = [
   'core/daily.js',
   'store/github.js',
   'store/local.js',
+  'store/sync.js',
 ];
 
 // build が script の先頭で定義する名前（ソースでは定義しない）
