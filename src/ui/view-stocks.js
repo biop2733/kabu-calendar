@@ -2,7 +2,7 @@
 // ・一覧：状態の切り替え（見張り中＝監視中と保有中／保有中／見送り／すべて）・タグ・文字で絞る。PC は表、スマホはカード
 //   並びは sortStocks（帯の中 → 距離の近い順 → 優先度 → コード）。帯の中の銘柄は★★★の行と同じ淡いピンク地＋左のピンクの線
 // ・詳細：PC は一覧の右、スマホは全画面。各欄は打つたびに保存（欄を離れたらすぐ保存を試みる）。計算した値はグレーの欄
-// ・メモ：追加すると years/<今日の年>.json の stockNotes に入る。株価を書いたら銘柄の株価・日付も書き換える（その日付が新しいときだけ）
+// ・メモ：追加すると years/<今日の年>.json の stockNotes に入る。株価を書いたら銘柄の株価・日付も書き換える（メモの日付が、銘柄の株価を書いた日と同じか新しいときだけ）
 // ・削除は deleted: true（メモは残すが、どの画面にも出さない）
 import { h, clear, fmtMd, stars, uiClone, field, bindValue, icon } from './dom.js';
 import { newId, parseYmd, weekOfDay } from '../core/util.js';
@@ -209,7 +209,7 @@ const stocksTagPills = s => (Array.isArray(s.tags) ? s.tags : []).map(t => h('sp
 
 function stocksRowAttrs(st, s) {
   const open = () => stocksOpen(st, { s: s.id });
-  return { 'data-role': 'stock', 'data-id': s.id, 'data-zone': stockIsIn(s) ? 'in' : stockZone(s).kind, tabindex: '0', onclick: open, onkeydown: stocksKeys(open) };
+  return { 'data-role': 'stock', 'data-id': s.id, 'data-zone': s.status === 'pass' ? 'none' : stockIsIn(s) ? 'in' : stockZone(s).kind, tabindex: '0', onclick: open, onkeydown: stocksKeys(open) };
 }
 
 function stocksRow(st, s) {
@@ -516,7 +516,7 @@ function stocksNoteForm(st, id, cur, { price, syncAuto, drawNotes }) {
     const s = cur();
     const note = { id: newId('sn'), stockId: id, date: ctx.today, text: text.value, price: p, createdAt: new Date().toISOString(), deleted: false };
     ctx.edit(`years/${y}.json`, 'stockNotes', note, `銘柄 ${s.code} のメモを追加`);
-    // 株価を書いたメモが銘柄の株価より新しければ、銘柄の株価・日付も書き換える
+    // 株価を書いたメモの日付が、銘柄の株価を書いた日と同じか新しければ、銘柄の株価・日付も書き換える
     if (p !== null && (!s.priceDate || note.date >= s.priceDate)) {
       ctx.edit('master.json', 'stocks', { ...uiClone(s), price: p, priceDate: note.date }, `銘柄 ${s.code} を更新`);
       price.resync();   // 自分で変えた値なので、別の端末の変更として知らせない

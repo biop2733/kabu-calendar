@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-s7nwasjn61tOaP5Ruij4ULCY7Q77TwBwlDQEqlf9aqo='; style-src 'unsafe-inline'; connect-src https://api.github.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EFKQ2Fg1b+o6Z2S8g+epw6cz4X3U7XNV2iqTpChDsrk='; style-src 'unsafe-inline'; connect-src https://api.github.com; img-src data:; base-uri 'none'; form-action 'none'">
 <title>月イベント</title>
 <style>/* ============================================================
    月イベント記録ツールの見た目（案A 改-1 ライト・アクセント／ターコイズ・ピンク基調）
@@ -607,7 +607,7 @@ td.sk-price .sk-pval,td.sk-price .sk-pdate{ display:block; }
 <div id="app"></div>
 <script>(() => {
 'use strict';
-const APP_VERSION = "2026-12-12 06:45";
+const APP_VERSION = "2026-12-12 06:47";
 // ---- core/util.js ----
 // 日付の土台。日付は 'YYYY-MM-DD' の文字列、計算は Date.UTC で行う（端末の時差に左右されない）
 
@@ -2973,7 +2973,7 @@ function week0Of(w) {
 // ・一覧：状態の切り替え（見張り中＝監視中と保有中／保有中／見送り／すべて）・タグ・文字で絞る。PC は表、スマホはカード
 //   並びは sortStocks（帯の中 → 距離の近い順 → 優先度 → コード）。帯の中の銘柄は★★★の行と同じ淡いピンク地＋左のピンクの線
 // ・詳細：PC は一覧の右、スマホは全画面。各欄は打つたびに保存（欄を離れたらすぐ保存を試みる）。計算した値はグレーの欄
-// ・メモ：追加すると years/<今日の年>.json の stockNotes に入る。株価を書いたら銘柄の株価・日付も書き換える（その日付が新しいときだけ）
+// ・メモ：追加すると years/<今日の年>.json の stockNotes に入る。株価を書いたら銘柄の株価・日付も書き換える（メモの日付が、銘柄の株価を書いた日と同じか新しいときだけ）
 // ・削除は deleted: true（メモは残すが、どの画面にも出さない）
 
 
@@ -3180,7 +3180,7 @@ const stocksTagPills = s => (Array.isArray(s.tags) ? s.tags : []).map(t => h('sp
 
 function stocksRowAttrs(st, s) {
   const open = () => stocksOpen(st, { s: s.id });
-  return { 'data-role': 'stock', 'data-id': s.id, 'data-zone': stockIsIn(s) ? 'in' : stockZone(s).kind, tabindex: '0', onclick: open, onkeydown: stocksKeys(open) };
+  return { 'data-role': 'stock', 'data-id': s.id, 'data-zone': s.status === 'pass' ? 'none' : stockIsIn(s) ? 'in' : stockZone(s).kind, tabindex: '0', onclick: open, onkeydown: stocksKeys(open) };
 }
 
 function stocksRow(st, s) {
@@ -3487,7 +3487,7 @@ function stocksNoteForm(st, id, cur, { price, syncAuto, drawNotes }) {
     const s = cur();
     const note = { id: newId('sn'), stockId: id, date: ctx.today, text: text.value, price: p, createdAt: new Date().toISOString(), deleted: false };
     ctx.edit(`years/${y}.json`, 'stockNotes', note, `銘柄 ${s.code} のメモを追加`);
-    // 株価を書いたメモが銘柄の株価より新しければ、銘柄の株価・日付も書き換える
+    // 株価を書いたメモの日付が、銘柄の株価を書いた日と同じか新しければ、銘柄の株価・日付も書き換える
     if (p !== null && (!s.priceDate || note.date >= s.priceDate)) {
       ctx.edit('master.json', 'stocks', { ...uiClone(s), price: p, priceDate: note.date }, `銘柄 ${s.code} を更新`);
       price.resync();   // 自分で変えた値なので、別の端末の変更として知らせない
