@@ -14,6 +14,7 @@ export const FILES = [
   'core/market.js',
   'core/daterule.js',
   'core/model.js',
+  'core/stocks.js',
   'core/merge.js',
   'core/search.js',
   'core/export.js',

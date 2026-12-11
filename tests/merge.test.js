@@ -156,3 +156,26 @@ test('渡した物を書き換えない', () => {
   out.doc.entries[0].memo = 'x';
   assert.equal(JSON.stringify([b, l, r]), before);
 });
+
+test('銘柄：2台が同じ銘柄の「狙う理由」を書き換えた → 両方の文が残る。タグ（配列）は新しい方', () => {
+  const master = stocks => ({ schema: 1, categories: [], templates: [], notes: [], holidayOverrides: [], stocks });
+  const st = patch => ({ id: 's-1', code: '9999', name: '見本：架空工業', status: 'watch', priority: 2, reason: '元の理由', tags: ['見本'],
+    rightsMonths: [3], price: null, priceDate: '', createdAt: T0, updatedAt: T0, deleted: false, ...patch });
+  const out = mergeDocs(master([st()]),
+    master([st({ reason: 'localの理由', tags: ['見本', '手元'], updatedAt: TL })]),
+    master([st({ reason: 'remoteの理由', tags: ['見本', '別端末'], priority: 3, updatedAt: TR })]), NOW);
+  const s = pick(out, 's-1', 'stocks');
+  assert.equal(s.reason, 'remoteの理由\n\n【別の端末の内容 2026-12-10 21:00】\nlocalの理由');
+  assert.deepEqual(s.tags, ['見本', '別端末']);
+  assert.equal(s.priority, 3);
+  assert.equal(out.textMerged, true);
+});
+
+test('銘柄のメモ：2台が同じメモの本文を書き換えた → 両方の文が残る', () => {
+  const sn = patch => ({ id: 'sn-1', stockId: 's-1', date: '2026-12-10', text: '元のメモ', price: 2500, createdAt: T0, updatedAt: T0, deleted: false, ...patch });
+  const out = mergeDocs(yearDoc([], { stockNotes: [sn()] }),
+    yearDoc([], { stockNotes: [sn({ text: 'localのメモ', updatedAt: TL })] }),
+    yearDoc([], { stockNotes: [sn({ text: 'remoteのメモ', updatedAt: TR })] }), NOW);
+  assert.equal(pick(out, 'sn-1', 'stockNotes').text, 'remoteのメモ\n\n【別の端末の内容 2026-12-10 21:00】\nlocalのメモ');
+  assert.equal(out.textMerged, true);
+});

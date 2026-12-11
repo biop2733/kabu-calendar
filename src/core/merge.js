@@ -7,7 +7,7 @@
 //   片方が削除・片方が編集 → 削除を取り消す。統合した記録の updatedAt は now（remote と同じ中身になったときは remote のまま）
 import { fmtJst } from './util.js';
 
-const MG_TEXT_FIELDS = { notes: ['text', 'reason'], entries: ['memo'], reviews: ['text'] };
+const MG_TEXT_FIELDS = { notes: ['text', 'reason'], entries: ['memo'], reviews: ['text'], stocks: ['reason'], stockNotes: ['text'] };
 const mgClone = v => (v == null ? v : JSON.parse(JSON.stringify(v)));
 const mgSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const mgStr = v => (v == null ? '' : String(v));

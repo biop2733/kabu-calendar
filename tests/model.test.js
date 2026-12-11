@@ -108,8 +108,8 @@ test('公表日程の未入力の数', () => {
 });
 
 test('空の形・削除印・見本の控え', () => {
-  assert.deepEqual(emptyMaster(), { schema: 1, categories: [], templates: [], notes: [], holidayOverrides: [] });
-  assert.deepEqual(emptyYear(2027), { schema: 1, year: 2027, entries: [], reviews: [] });
+  assert.deepEqual(emptyMaster(), { schema: 1, categories: [], templates: [], notes: [], holidayOverrides: [], stocks: [] });
+  assert.deepEqual(emptyYear(2027), { schema: 1, year: 2027, entries: [], reviews: [], stockNotes: [] });
   assert.deepEqual(alive([{ id: 1, deleted: false }, { id: 2, deleted: true }, { id: 3 }]).map(x => x.id), [1, 3]);
   const st = memoryStorage();
   assert.equal(st.getItem('k'), null);

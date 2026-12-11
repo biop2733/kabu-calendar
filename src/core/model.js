@@ -4,11 +4,11 @@ import { parseYmd, weekOfDay } from './util.js';
 import { evalDateRule } from './daterule.js';
 
 export function emptyMaster() {
-  return { schema: 1, categories: [], templates: [], notes: [], holidayOverrides: [] };
+  return { schema: 1, categories: [], templates: [], notes: [], holidayOverrides: [], stocks: [] };
 }
 
 export function emptyYear(year) {
-  return { schema: 1, year, entries: [], reviews: [] };
+  return { schema: 1, year, entries: [], reviews: [], stockNotes: [] };
 }
 
 // 削除印の無い物
