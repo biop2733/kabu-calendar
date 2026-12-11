@@ -32,12 +32,20 @@ export function parsePrice(text) {
   return n > 0 ? n : NaN;
 }
 
+// 狙う価格帯の下限が上限より大きい（入力の誤り。画面ではエラーの色、計算では帯が無いものとして扱う）
+export function stockRangeBad(stock) {
+  const low = skNum(stock && stock.rangeLow);
+  const high = skNum(stock && stock.rangeHigh);
+  return low !== null && high !== null && low > high;
+}
+
 // 株価と狙う価格帯の関係。above：pct＝(株価−上限)÷株価×100（あと pct% 下がれば帯）、below：pct＝(下限−株価)÷下限×100
+// 下限＞上限は none（帯の中に数えない）
 export function stockZone(stock) {
   const price = skNum(stock && stock.price);
   const low = skNum(stock && stock.rangeLow);
   const high = skNum(stock && stock.rangeHigh);
-  if (price === null || (low === null && high === null)) return { kind: 'none', pct: null };
+  if (price === null || (low === null && high === null) || stockRangeBad(stock)) return { kind: 'none', pct: null };
   if (high !== null && price > high) return { kind: 'above', pct: ((price - high) / price) * 100 };
   if (low !== null && price < low) return { kind: 'below', pct: ((low - price) / low) * 100 };
   return { kind: 'in', pct: null };

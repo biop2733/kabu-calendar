@@ -7,7 +7,7 @@
 import { h, clear, fmtMd, stars, uiClone, field, bindValue, icon } from './dom.js';
 import { newId, parseYmd, weekOfDay } from '../core/util.js';
 import { alive } from '../core/model.js';
-import { normCode, parsePrice, stockZone, holdState, priceAge, sortStocks, stockEvents, stockNotesOf, fmtNum, fmtYen, fmtPct, stockLabel } from '../core/stocks.js';
+import { normCode, parsePrice, stockZone, stockRangeBad, holdState, priceAge, sortStocks, stockEvents, stockNotesOf, fmtNum, fmtYen, fmtPct, stockLabel } from '../core/stocks.js';
 
 export const STOCK_STATUS = [['watch', '監視中'], ['hold', '保有中'], ['pass', '見送り']];
 const STOCK_STATUS_NAME = Object.fromEntries(STOCK_STATUS);
@@ -187,7 +187,9 @@ function stocksPriceDate(ctx, s) {
 }
 
 // 距離・損益の文字。保有中で取得単価があれば損益（損切りはピンクの注意、利確はターコイズの完了の色）
+// 見送りは出さない（一覧も詳細も空。帯の中のピンクの印も付けない）
 export function stockDistance(s) {
+  if (s.status === 'pass') return [];
   const z = stockZone(s);
   const out = [];
   const hs = s.status === 'hold' ? holdState(s) : null;
@@ -196,7 +198,7 @@ export function stockDistance(s) {
     const hit = hs.hit === 'stop' ? '・損切り' : hs.hit === 'take' ? '・利確' : '';
     out.push(h('span', { class: `sk-pnl${hs.hit ? ` ${hs.hit}` : ''}`, 'data-role': 'pnl' }, `${sign}${fmtPct(hs.pnlPct)}${hit}`));
   }
-  if (z.kind === 'in' && s.status !== 'pass') out.push(h('span', { class: 'sk-zone in', 'data-role': 'zone' }, '価格帯の中'));
+  if (z.kind === 'in') out.push(h('span', { class: 'sk-zone in', 'data-role': 'zone' }, '価格帯の中'));
   else if (!out.length && z.kind === 'above') out.push(h('span', { class: 'sk-zone', 'data-role': 'zone' }, `あと ${fmtPct(z.pct)}`));
   else if (!out.length && z.kind === 'below') out.push(h('span', { class: 'sk-zone', 'data-role': 'zone' }, `下限より ${fmtPct(z.pct)} 下`));
   return out;
@@ -258,44 +260,58 @@ function stocksDrawSide(st) {
 // 打った文字をデータの値に読み替えて保存する欄。読み替えた値がデータと同じあいだは打った文字のまま出す
 // （「２，５００」を打っている最中に「2500」へ書き換えない）。読めない文字はエラーの色で残し、保存しない。
 // データが外から変わったら（読み直し・統合）データの値を出す。resync() は自分で値を書き換えたときに欄をそろえる
-function stocksParsed(el, { read, parse, format, save, hint }) {
+// check(文字)：保存できない文字なら { cls: 'err'（エラーの色）か 'req'（必須未入力のピンクの枠）, msg }、よければ null。既定は価格
+// invalid()：保存した値どうしの誤り（下限＞上限）。true ならエラーの色。paint() で塗り直す
+const STOCK_PRICE_MSG = '数で書く（例 2,500。小数は1桁まで）';
+const stocksPriceCheck = t => (Number.isNaN(parsePrice(t)) ? { cls: 'err', msg: STOCK_PRICE_MSG } : null);
+
+function stocksParsed(el, { read, parse, format, save, hint, check = stocksPriceCheck, invalid }) {
   let draft = null;
+  let problem = null;   // 打った文字の誤り
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const bad = on => {
-    el.classList.toggle('err', on);
+  const paint = () => {
+    el.classList.toggle('err', (!!problem && problem.cls === 'err') || (!problem && !!invalid && invalid()));
+    el.classList.toggle('req', !!problem && problem.cls === 'req');
     if (hint) {
-      hint.className = on ? 'hint err' : 'hint';
-      hint.textContent = on ? '数で書く（例 2,500。小数は1桁まで）' : '';
+      hint.className = problem ? `hint ${problem.cls}` : 'hint';
+      hint.textContent = problem ? problem.msg : '';
     }
+  };
+  const bad = p => {
+    problem = p;
+    paint();
   };
   bindValue(el, () => {
     const v = read();
     if (draft && same(draft.value, v)) return draft.text;
-    if (draft) bad(false);
+    if (draft) bad(null);
     draft = null;
     return format(v);
   });
   el.addEventListener('input', () => {
-    const v = parse(el.value);
-    if (typeof v === 'number' && Number.isNaN(v)) {
-      bad(true);
+    const p = check(el.value);
+    if (p) {
+      bad(p);
       draft = { text: el.value, value: read() };
       return;
     }
-    bad(false);
+    const v = parse(el.value);
+    bad(null);
     draft = { text: el.value, value: v };
     if (!same(v, read())) save(v);
   });
   el.addEventListener('change', () => {
-    if (el.classList.contains('err')) return;
+    if (problem) return;
     draft = null;
     el.value = format(read());
   });
+  paint();
   return {
     el,
+    paint,
     resync() {
       draft = null;
-      bad(false);
+      bad(null);
       el.value = format(read());
     },
   };
@@ -337,17 +353,39 @@ function stocksDetail(st, s0) {
       flush();
     } }, stars(n))));
 
-  // 価格の欄（自分で書く欄）。読めない文字はエラーの色で保存しない
-  const priceField = (name, label, extra = {}) => {
+  // 証券コード・銘柄名（自分で書く欄）。コードは normCode で読み、読めない・ほかの銘柄と同じなら保存しない。銘柄名は空なら保存しない
+  const textField = (name, label, opts) => {
     const hint = h('span', { class: 'hint' });
-    const f = stocksParsed(stocksPriceEl(name), { read: () => cur()[name] ?? null, parse: parsePrice, format: fmtNum, hint,
+    const f = stocksParsed(h('input', { class: 'fld', type: 'text', 'data-field': name, autocomplete: 'off', ...opts.attrs }),
+      { read: () => cur()[name] || '', parse: opts.parse, format: v => v || '', check: opts.check, hint, save: v => save({ [name]: v }) });
+    f.el.addEventListener('change', flush);
+    f.wrap = field(label, f.el, hint);
+    return f;
+  };
+  const codeF = textField('code', '証券コード', { attrs: { inputmode: 'text', maxlength: 8 }, parse: normCode, check: t => {
+    if (!String(t).trim()) return { cls: 'req', msg: 'コードを入れる' };
+    const c = normCode(t);
+    if (!c) return { cls: 'err', msg: '4文字の英数字（例 9999・999A）' };
+    if (stocksAlive(ctx).some(x => x.id !== id && x.code === c)) return { cls: 'err', msg: '同じコードの銘柄がある' };
+    return null;
+  } });
+  const nameF = textField('name', '銘柄名', { attrs: {}, parse: t => String(t).trim(),
+    check: t => (String(t).trim() ? null : { cls: 'req', msg: '銘柄名を入れる' }) });
+
+  // 価格の欄（自分で書く欄）。読めない文字はエラーの色で保存しない
+  const priceField = (name, label, extra = {}, invalid) => {
+    const hint = h('span', { class: 'hint' });
+    const f = stocksParsed(stocksPriceEl(name), { read: () => cur()[name] ?? null, parse: parsePrice, format: fmtNum, hint, invalid,
       save: v => save({ [name]: v, ...(typeof extra === 'function' ? extra(v) : {}) }) });
     f.el.addEventListener('change', flush);
     f.wrap = field(label, f.el, hint);
     return f;
   };
-  const low = priceField('rangeLow', '狙う価格帯の下限（円）');
-  const high = priceField('rangeHigh', '狙う価格帯の上限（円）');
+  // 下限＞上限：両方をエラーの色にし、下に知らせる（入力した値は保存する。帯の中には数えない）
+  const rangeBad = () => stockRangeBad(cur());
+  const low = priceField('rangeLow', '狙う価格帯の下限（円）', {}, rangeBad);
+  const high = priceField('rangeHigh', '狙う価格帯の上限（円）', {}, rangeBad);
+  const rangeHint = h('span', { class: 'hint err sk-range-hint', 'data-role': 'range-hint' }, '下限が上限より大きい');
   const stop = priceField('stopLoss', '損切りの目安（円）');
   const take = priceField('takeProfit', '利確の目安（円）');
   const cost = priceField('costPrice', '取得単価（円）');
@@ -357,19 +395,30 @@ function stocksDetail(st, s0) {
   const pdate = h('div', { class: 'fld auto', 'data-ref': 'priceDate' });
   const dist = h('div', { class: 'fld auto', 'data-ref': 'distance' });
   const costWrap = h('div', { class: 'sk-cost' }, cost.wrap);
+  // 見出し・外部リンクはコード・銘柄名を直したら書き換える
+  const title = h('span', {});
+  const kabutan = h('a', { class: 'btn small', 'data-role': 'ext-link', target: '_blank', rel: 'noopener noreferrer' }, '株探');
+  const yahoo = h('a', { class: 'btn small', 'data-role': 'ext-link', target: '_blank', rel: 'noopener noreferrer' }, 'Yahoo!ファイナンス');
   function syncAuto() {
     const s = cur();
     const age = priceAge(s, ctx.today);
     pdate.textContent = s.priceDate ? `${s.priceDate.replaceAll('-', '/')}${age !== null && age > 0 ? `（${age}日前）` : ''}` : '';
     clear(dist).append(...stockDistance(s));
     costWrap.hidden = s.status !== 'hold';
+    rangeHint.hidden = !rangeBad();
+    low.paint();
+    high.paint();
+    clear(title).append(h('span', { class: 'sk-code' }, s.code), ' ', s.name);
+    const code = encodeURIComponent(s.code);
+    kabutan.setAttribute('href', `https://kabutan.jp/stock/?code=${code}`);
+    yahoo.setAttribute('href', `https://finance.yahoo.co.jp/quote/${code}.T`);
   }
 
   const reason = bindValue(h('textarea', { class: 'fld', 'data-field': 'reason', rows: 4 }), () => cur().reason || '');
   reason.addEventListener('input', () => save({ reason: reason.value }));
   reason.addEventListener('change', flush);
   const tags = stocksParsed(h('input', { class: 'fld', type: 'text', 'data-field': 'tags', autocomplete: 'off' }), {
-    read: () => (Array.isArray(cur().tags) ? cur().tags : []), parse: stockTagsOf, format: v => v.join(' '), save: v => save({ tags: v }) });
+    read: () => (Array.isArray(cur().tags) ? cur().tags : []), parse: stockTagsOf, format: v => v.join(' '), check: () => null, save: v => save({ tags: v }) });
   tags.el.addEventListener('change', flush);
 
   // 予定：決算発表日・権利確定月（押し込み式。複数選べる）
@@ -400,20 +449,18 @@ function stocksDetail(st, s0) {
     stocksClose(st);
   } }, 'この銘柄を削除');
 
-  const code = encodeURIComponent(s0.code);
-  const ext = h('div', { class: 'sk-ext' },
-    h('a', { class: 'btn small', 'data-role': 'ext-link', href: `https://kabutan.jp/stock/?code=${code}`, target: '_blank', rel: 'noopener noreferrer' }, '株探'),
-    h('a', { class: 'btn small', 'data-role': 'ext-link', href: `https://finance.yahoo.co.jp/quote/${code}.T`, target: '_blank', rel: 'noopener noreferrer' }, 'Yahoo!ファイナンス'));
+  const ext = h('div', { class: 'sk-ext' }, kabutan, yahoo);
 
   const panel = h('div', { class: 'd-panel sk-detail', 'data-role': 'stock-detail', 'data-id': id },
-    stocksHead(ctx, h('span', {}, h('span', { class: 'sk-code' }, s0.code), ' ', s0.name), () => stocksClose(st)),
+    stocksHead(ctx, title, () => stocksClose(st)),
     ext,
     h('section', { class: 'd-sec' },
+      h('div', { class: 'd-grid' }, codeF.wrap, nameF.wrap),
       h('div', { class: 'fl' }, h('span', { class: 'fl-cap' }, '状態'), status),
       h('div', { class: 'fl' }, h('span', { class: 'fl-cap' }, '優先度'), priority)),
     h('section', { class: 'd-sec' },
       h('h3', {}, '価格'),
-      h('div', { class: 'd-grid' }, low.wrap, high.wrap, stop.wrap, take.wrap),
+      h('div', { class: 'd-grid' }, low.wrap, high.wrap, rangeHint, stop.wrap, take.wrap),
       costWrap,
       h('div', { class: 'd-grid' }, price.wrap, field('株価を書いた日', pdate)),
       field('距離・損益', dist)),

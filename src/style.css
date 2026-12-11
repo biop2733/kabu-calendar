@@ -575,6 +575,7 @@ td.sk-price .sk-pval,td.sk-price .sk-pdate{ display:block; }
 .sk-card .sk-zone,.sk-card .sk-pnl{ margin-bottom:0; }
 /* 詳細 */
 .sk-ext{ display:flex; flex-wrap:wrap; gap:6px; }
+.sk-range-hint{ grid-column:1/-1; }   /* 下限＞上限の知らせ。価格帯の2欄の下に1行で */
 .sk-ext .btn.small{ font-weight:700; }
 .sk-months{ display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:4px; }
 .sk-months .mbtn{ padding:3px 0; }

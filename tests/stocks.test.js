@@ -5,7 +5,7 @@ import { evalDateRule } from '../src/core/daterule.js';
 import { emptyMaster, emptyYear } from '../src/core/model.js';
 import { mergeDocs } from '../src/core/merge.js';
 import {
-  normCode, parsePrice, stockZone, holdState, priceAge, sortStocks, stockEvents, stockNotesOf, fmtYen, fmtPct,
+  normCode, parsePrice, stockZone, stockRangeBad, holdState, priceAge, sortStocks, stockEvents, stockNotesOf, fmtYen, fmtPct,
 } from '../src/core/stocks.js';
 import { sampleDb } from './fixtures.js';
 
@@ -63,11 +63,24 @@ test('stockZone：帯の中・上・下・無し、片方だけの帯', () => {
   assert.equal(stockZone(stock('s1', '9999', { rangeLow: 2400, price: 2450 })).kind, 'in');
 });
 
+test('stockZone：下限＞上限は none（帯の中に数えない）。stockRangeBad はその誤りを見る', () => {
+  const bad = p => stock('s1', '9999', { rangeLow: 2600, rangeHigh: 2400, price: p });
+  assert.deepEqual(stockZone(bad(2500)), { kind: 'none', pct: null });
+  assert.deepEqual(stockZone(bad(2700)), { kind: 'none', pct: null });
+  assert.deepEqual(stockZone(bad(2300)), { kind: 'none', pct: null });
+  assert.equal(stockRangeBad(bad(2500)), true);
+  assert.equal(stockRangeBad(stock('s1', '9999', { rangeLow: 2500, rangeHigh: 2500 })), false);   // 同じ値は誤りでない
+  assert.equal(stockZone(stock('s1', '9999', { rangeLow: 2500, rangeHigh: 2500, price: 2500 })).kind, 'in');
+  assert.equal(stockRangeBad(stock('s1', '9999', { rangeLow: 2600 })), false);
+  assert.equal(stockRangeBad(stock('s1', '9999', { rangeHigh: 2400 })), false);
+});
+
 test('holdState：損益と、損切り・利確に達したか', () => {
   assert.deepEqual(holdState(stock('s1', '9999', { costPrice: 2000, price: 2100 })), { pnlPct: 5, hit: null });
   assert.equal(holdState(stock('s1', '9999', { costPrice: 2000, price: 1850, stopLoss: 1900 })).hit, 'stop');
   assert.equal(holdState(stock('s1', '9999', { costPrice: 2000, price: 1900, stopLoss: 1900 })).hit, 'stop');
   assert.equal(holdState(stock('s1', '9999', { costPrice: 2000, price: 2450, takeProfit: 2400 })).hit, 'take');
+  assert.equal(holdState(stock('s1', '9999', { costPrice: 2000, price: 2400, takeProfit: 2400 })).hit, 'take');   // 株価＝利確
   assert.equal(holdState(stock('s1', '9999', { costPrice: 2000, price: 2350, takeProfit: 2400 })).hit, null);
   assert.deepEqual(holdState(stock('s1', '9999', { price: 2100 })), { pnlPct: null, hit: null });
   assert.deepEqual(holdState(stock('s1', '9999', { costPrice: 2000 })), { pnlPct: null, hit: null });
