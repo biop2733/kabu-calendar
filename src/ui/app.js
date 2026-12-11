@@ -3,7 +3,7 @@
 // 端末の設定 kc.settings ＝ { mode: 'github'|'local', owner, repo, token }、表示の好み kc.view ＝ 'calendar'|'list'
 // 今日は画面が前面に戻ったときと 60 秒ごとに計算し直し、日付が替わっていたら描き直す（入力中は欄を離れてから）
 // 確認用（URL に ?today=YYYY-MM-DD があるときだけ）：今日をその日付に固定する。window.__kc（sync を読む・時計を進める）と window.__kcTestStore（保存先の差し替え）
-import { h, clear, refreshBound } from './dom.js';
+import { h, clear, refreshBound, icon, fmtDayLong } from './dom.js';
 import { jstToday, ymd, parseYmd } from '../core/util.js';
 import { makeCal } from '../core/market.js';
 import { createSync } from '../store/sync.js';
@@ -235,26 +235,30 @@ const appCtx = {
   clearToken: appClearToken,
 };
 
+// 骨組み：PC は左のナビ（ロゴ・線画のアイコン付き）、スマホは上のヘッダー（右に設定）と下の浮いたタブ5つ。
+// ヘッダーは見出しの上に今日の日付（描くたびに直す＝日付が替わっても追う）
 function appBuildChrome() {
   const pc = APP_PC_MQ.matches;
+  const day = h('div', { class: 'top-day', 'data-role': 'top-day' });
   const title = h('h1', { 'data-role': 'title' });
+  const head = h('div', { class: 'top-title' }, day, title);
   const state = h('span', { class: 'save-state', 'data-role': 'save-state', 'aria-live': 'polite' });
   const alerts = h('div', { class: 'alerts', 'data-role': 'alerts' });
   const main = h('main', { class: 'view' });
-  const link = (n, label) => h('a', { href: appNavHref(n.key), 'data-nav': n.key }, label);
+  const link = (n, label, withIcon) => h('a', { href: appNavHref(n.key), 'data-nav': n.key }, withIcon ? icon(n.key) : null, label);
   clear(appRoot);
   if (pc) {
     appRoot.appendChild(h('div', { class: 'shell pc' },
-      h('aside', { class: 'sb' }, h('div', { class: 'sb-brand' }, '月イベント'),
-        h('nav', { class: 'sb-nav', 'aria-label': '画面' }, APP_NAV.map(n => link(n, n.pc)))),
-      h('div', { class: 'body' }, h('header', { class: 'top' }, title, state), alerts, main)));
+      h('aside', { class: 'sb' }, h('div', { class: 'sb-brand' }, h('span', { class: 'sb-logo' }, icon('stock')), '月イベント'),
+        h('nav', { class: 'sb-nav', 'aria-label': '画面' }, APP_NAV.map(n => link(n, n.pc, true)))),
+      h('div', { class: 'body' }, h('header', { class: 'top' }, head, state), alerts, main)));
   } else {
     appRoot.appendChild(h('div', { class: 'shell sp' },
-      h('header', { class: 'top' }, title, state, link(APP_NAV[5], APP_NAV[5].sp)),
+      h('header', { class: 'top' }, head, state, link(APP_NAV[5], APP_NAV[5].sp, false)),
       alerts, main,
-      h('nav', { class: 'tabbar', 'aria-label': '画面' }, APP_NAV.slice(0, 5).map(n => link(n, n.sp)))));
+      h('nav', { class: 'tabbar', 'aria-label': '画面' }, APP_NAV.slice(0, 5).map(n => link(n, n.sp, true)))));
   }
-  appEls = { title, state, alerts, main };
+  appEls = { day, title, state, alerts, main };
   appAlertKey = '';
   appCurrent = null;
 }
@@ -267,6 +271,7 @@ function appDataSig() {
 function appRenderView(force = true, fresh = true) {
   const route = parseRoute(location.hash);
   appCtx.fresh = fresh;
+  appEls.day.textContent = fmtDayLong(appToday);
   for (const a of appRoot.querySelectorAll('[data-nav]')) {
     if (a.dataset.nav === route.name) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');

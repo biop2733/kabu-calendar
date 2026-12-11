@@ -40,6 +40,50 @@ export function fmtMd(date) {
   return `${m}/${d}(${UI_WD[weekday(date)]})`;
 }
 
+// '2026-03-13' → '金'
+export function wdName(date) {
+  return UI_WD[weekday(date)];
+}
+
+// '2026-12-11' → '12月11日（金）'（ヘッダーの日付）
+export function fmtDayLong(date) {
+  const { m, d } = parseYmd(date);
+  return `${m}月${d}日（${UI_WD[weekday(date)]}）`;
+}
+
+// ---- 線画のアイコン（SVG を JS で作る。外部ファイル・アイコンフォントは使わない） ----
+// h() は HTML の要素しか作らないので、SVG はこちらで作る（属性は setAttribute、子は SVG の要素だけ）
+const UI_SVG_NS = 'http://www.w3.org/2000/svg';
+
+export function svgEl(tag, attrs, ...children) {
+  const el = document.createElementNS(UI_SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v !== null && v !== undefined && v !== false) el.setAttribute(k, String(v));
+  }
+  for (const c of children.flat()) {
+    if (c) el.appendChild(c);
+  }
+  return el;
+}
+
+// 24×24 の枠に描く線（色・太さは CSS の .ico。stroke は文字と同じ色）
+const UI_ICONS = {
+  home: [['path', { d: 'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z' }]],
+  month: [['rect', { x: 3, y: 5, width: 18, height: 16, rx: 3 }], ['path', { d: 'M3 10h18M8 3v4M16 3v4' }]],
+  stock: [['path', { d: 'M3 17l6-6 4 4 8-8' }], ['path', { d: 'M15 7h6v6' }]],
+  notes: [['path', { d: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z' }], ['path', { d: 'M5 17a3 3 0 0 1 3-3h11' }]],
+  reviews: [['path', { d: 'M3 12a9 9 0 1 0 3-6.7' }], ['path', { d: 'M3 4v5h5' }]],
+  search: [['circle', { cx: 11, cy: 11, r: 7 }], ['path', { d: 'm16.5 16.5 4.5 4.5' }]],
+  settings: [['path', { d: 'M4 7h9M17 7h3M4 17h3M11 17h9' }], ['circle', { cx: 15, cy: 7, r: 2 }], ['circle', { cx: 9, cy: 17, r: 2 }]],
+  arrow: [['path', { d: 'M5 12h14M13 6l6 6-6 6' }]],
+};
+
+// icon('home') → <svg class="ico">（読み上げない飾り）
+export function icon(name, cls = 'ico') {
+  return svgEl('svg', { class: cls, viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' },
+    (UI_ICONS[name] || []).map(([tag, a]) => svgEl(tag, a)));
+}
+
 export function stars(n) {
   return '★'.repeat(Math.max(0, Math.min(3, Number(n) || 0)));
 }
