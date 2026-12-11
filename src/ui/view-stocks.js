@@ -4,10 +4,10 @@
 // ・詳細：PC は一覧の右、スマホは全画面。各欄は打つたびに保存（欄を離れたらすぐ保存を試みる）。計算した値はグレーの欄
 // ・メモ：追加すると years/<今日の年>.json の stockNotes に入る。株価を書いたら銘柄の株価・日付も書き換える（その日付が新しいときだけ）
 // ・削除は deleted: true（メモは残すが、どの画面にも出さない）
-import { h, clear, fmtMd, stars, uiClone, field, bindValue } from './dom.js';
-import { newId, parseYmd } from '../core/util.js';
+import { h, clear, fmtMd, stars, uiClone, field, bindValue, icon } from './dom.js';
+import { newId, parseYmd, weekOfDay } from '../core/util.js';
 import { alive } from '../core/model.js';
-import { normCode, parsePrice, stockZone, holdState, priceAge, sortStocks, stockNotesOf, fmtNum, fmtYen, fmtPct, stockLabel } from '../core/stocks.js';
+import { normCode, parsePrice, stockZone, holdState, priceAge, sortStocks, stockEvents, stockNotesOf, fmtNum, fmtYen, fmtPct, stockLabel } from '../core/stocks.js';
 
 export const STOCK_STATUS = [['watch', '監視中'], ['hold', '保有中'], ['pass', '見送り']];
 const STOCK_STATUS_NAME = Object.fromEntries(STOCK_STATUS);
@@ -598,4 +598,49 @@ function stocksAddForm(st) {
     h('div', { class: 'btns' },
       h('button', { type: 'button', class: 'btn primary', 'data-role': 'stock-save', onclick: add }, '追加'),
       h('button', { type: 'button', class: 'btn', onclick: () => stocksClose(st) }, 'やめる')));
+}
+
+// ---- ほかの画面とのつながり（ホーム・月）----
+// 絞り込みを初めの形に戻す（ホームのタイルから開くとき。タイルの数と一覧の印の数をそろえる）
+export function stockResetFilter() {
+  stockFilter.status = 'active';
+  stockFilter.tag = '';
+  stockFilter.q = '';
+}
+
+// 価格帯に入った銘柄の数（ホームのタイル）
+export function stockInCount(ctx) {
+  return stocksAlive(ctx).filter(stockIsIn).length;
+}
+
+const STOCK_EV_NAME = { earnings: '決算', rights: '権利付最終日' };
+
+// 期間 [from, to] の銘柄の予定を、イベントの項目と同じ形にする（イベントの並び placeYear には混ぜない）
+// key は s:<銘柄id>:<種類>:<日付>、importance は銘柄の優先度、categoryId は無し（カテゴリで絞ると出ない）
+export function stockEventItems(ctx, from, to) {
+  return stockEvents(ctx.db, from, to, ctx.cal()).map(ev => {
+    const p = parseYmd(ev.date);
+    return { key: `s:${ev.stock.id}:${ev.kind}:${ev.date}`, stock: ev.stock, kind: ev.kind, year: p.y, month: p.m, week: weekOfDay(p.d),
+      date: ev.date, dates: [ev.date], dateKind: 'fixed', period: null, template: null, entry: null,
+      title: `${STOCK_EV_NAME[ev.kind]}：${stockLabel(ev.stock)}`, categoryId: null, importance: Number(ev.stock.priority) || 1,
+      impact: '', dateText: '', memo: '' };
+  });
+}
+
+// イベントの項目（月 → 週 → 日付 → 日付なし の並び）に、銘柄の予定を日付の位置で差し込む
+// 同じ日はイベントの後ろ。日付の無いイベントより前
+export function stockMergeItems(items, sitems) {
+  const out = items.slice();
+  for (const s of sitems) {
+    let at = out.findIndex(i => !i.stock && (i.month > s.month || (i.month === s.month && (i.week > s.week
+      || (i.week === s.week && (!i.date || i.date > s.date))))));
+    if (at < 0) at = out.length;
+    out.splice(at, 0, s);
+  }
+  return out;
+}
+
+// 銘柄の予定の印（イベントのチップと見分ける小さな折れ線）
+export function stockEvIcon() {
+  return icon('stock', 'ico sk-ev-ico');
 }

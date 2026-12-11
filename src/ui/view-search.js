@@ -1,16 +1,18 @@
 // 検索（設計書 8.6）。#/search
 // ・文字で全文検索（searchAll）。絞り込みは年・重要度・カテゴリ・種類。打つたびに探し直す
-// ・結果を押すと該当する画面を開く：定例・記録・臨時 → 月ページの詳細、振り返り → 振り返りのその欄、ルール・格言 → その1件に印
+// ・結果を押すと該当する画面を開く：定例・記録・臨時 → 月ページの詳細、振り返り → 振り返りのその欄、ルール・格言 → その1件に印、
+//   銘柄・銘柄のメモ → 銘柄の詳細（種類「銘柄」は銘柄とメモの両方）
 // ・問い合わせと絞り込みは開いているあいだだけ覚える（戻ったとき結果が残る）
 import { h, clear } from './dom.js';
 import { parseYmd } from '../core/util.js';
 import { alive, placeYear } from '../core/model.js';
 import { searchAll } from '../core/search.js';
 import { monthHash } from './view-month.js';
+import { stockHash } from './view-stocks.js';
 
 const findState = { q: '', year: '', imp: '', cat: '', type: '' };
-const FIND_TYPES = [['template', '定例'], ['entry', '年の記録'], ['adhoc', '臨時'], ['review', '振り返り'], ['note', 'ルール・格言']];
-const FIND_TYPE_NAME = Object.fromEntries(FIND_TYPES);
+const FIND_TYPES = [['template', '定例'], ['entry', '年の記録'], ['adhoc', '臨時'], ['review', '振り返り'], ['note', 'ルール・格言'], ['stock', '銘柄']];
+const FIND_TYPE_NAME = { ...Object.fromEntries(FIND_TYPES), stockNote: '銘柄のメモ' };
 
 export function renderSearch(ctx, el) {
   ctx.setTitle('検索');
@@ -57,6 +59,7 @@ export function renderSearch(ctx, el) {
 // 定例の結果は年を持たないので、今年（無ければ記録のある新しい年）の位置で開く
 function findHref(ctx, r, cal, places) {
   if (r.type === 'review') return `#/reviews/${r.year}?m=${r.month}`;
+  if (r.type === 'stock' || r.type === 'stockNote') return stockHash({ s: r.stockId });
   if (r.type === 'note') {
     const n = ctx.db.master.notes.find(x => x.id === r.noteId);
     return `#/notes/${n && n.kind === 'proverb' ? 'proverb' : 'rule'}?id=${encodeURIComponent(r.noteId)}`;
@@ -77,7 +80,7 @@ function findHref(ctx, r, cal, places) {
 function findResult(ctx, r, cal, places) {
   let where = '';
   if (r.type === 'template') where = `${r.month}月`;
-  else if (r.type === 'note') where = '';
+  else if (r.type === 'note' || r.type === 'stock') where = '';
   else if (r.type === 'review') where = r.month ? `${r.year}年${r.month}月` : `${r.year}年`;
   else where = `${r.year}年${r.month}月`;
   return h('a', { class: 'card s-item', 'data-role': 'result', 'data-type': r.type, href: findHref(ctx, r, cal, places) },

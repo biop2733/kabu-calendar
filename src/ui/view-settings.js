@@ -7,7 +7,7 @@ import { newId, parseYmd } from '../core/util.js';
 import { jpHolidays } from '../core/holidays.js';
 import { evalDateRule, validateDateRule } from '../core/daterule.js';
 import { alive, upsertTemplateEntry } from '../core/model.js';
-import { exportJson, csvEvents, csvNotes, csvReviews } from '../core/export.js';
+import { exportJson, csvEvents, csvNotes, csvReviews, csvStocks, csvStockNotes } from '../core/export.js';
 import { detailImpButtons, detailCatSelect, detailWeekSelect } from './view-detail.js';
 
 // 開いているあいだだけ覚える選択（描き直しても残す）
@@ -450,7 +450,7 @@ function setHolidays(ctx, hub) {
   return sec;
 }
 
-// ---- 書き出し（設計書 8.7）：JSON は全データ（控え用）、CSV は Excel で見る用の3つ。ファイル名は kabu-<種類>-<YYYYMMDD> ----
+// ---- 書き出し（設計書 8.7）：JSON は全データ（控え用）、CSV は Excel で見る用の5つ。ファイル名は kabu-<種類>-<YYYYMMDD> ----
 function setExport(ctx) {
   const stamp = ctx.today.replaceAll('-', '');
   const items = [
@@ -458,6 +458,8 @@ function setExport(ctx) {
     ['events', 'CSV イベント', 'csv', 'text/csv', () => csvEvents(ctx.db, ctx.cal())],
     ['notes', 'CSV ルール・格言', 'csv', 'text/csv', () => csvNotes(ctx.db)],
     ['reviews', 'CSV 振り返り', 'csv', 'text/csv', () => csvReviews(ctx.db)],
+    ['stocks', 'CSV 銘柄', 'csv', 'text/csv', () => csvStocks(ctx.db)],
+    ['stocknotes', 'CSV 銘柄のメモ', 'csv', 'text/csv', () => csvStockNotes(ctx.db)],
   ];
   return h('section', { class: 'card', 'data-section': 'export' },
     h('h2', {}, '書き出し'),
@@ -484,7 +486,7 @@ function setAbout() {
 const SET_HELP = [
   ['画面', ['ホーム：今週・来週のイベント、今日の1件、去年の今ごろ', '月：カレンダーと週ごとの一覧。行を押すと詳細を開き、実日付とメモを書く',
     '銘柄：狙っている銘柄の価格帯・株価・メモ。行を押すと詳細を開く',
-    'ルール・格言：追加・編集・削除。きっかけを押すと元の記録を開く', '振り返り：年の総括と月ごとの振り返り', '検索：すべての年の定例・メモ・振り返り・ルールを文字で探す']],
+    'ルール・格言：追加・編集・削除。きっかけを押すと元の記録を開く', '振り返り：年の総括と月ごとの振り返り', '検索：すべての年の定例・メモ・振り返り・ルール・銘柄を文字で探す']],
   ['銘柄', ['狙う価格帯（下限・上限）と今の株価は手で書く（自動では取らない）。株価を書き換えると書いた日が今日になる',
     '距離：価格帯の中はピンクの「価格帯の中」、上なら「あと n%」（その分下がれば価格帯）、下なら「下限より n% 下」',
     '保有中は取得単価からの損益。損切りの目安に達したらピンク、利確の目安に達したらターコイズ',
@@ -497,7 +499,7 @@ const SET_HELP = [
     '12月のホームに「来年の日程が未入力 n件」が出る']],
   ['定例の管理', ['定例は削除せず廃止にする。廃止した定例は記録のある年にだけ出る', '月・週を変えると、その定例への記録も一緒に動く']],
   ['入力欄の色', ['白：自分で書く欄', '淡いターコイズ：定例から来た値', '灰：自動で計算した値']],
-  ['書き出し', ['JSON：全データの控え', 'CSV：Excel で見る用（イベント・ルール格言・振り返り）']],
+  ['書き出し', ['JSON：全データの控え', 'CSV：Excel で見る用（イベント・ルール格言・振り返り・銘柄・銘柄のメモ）']],
 ];
 
 function setHelp() {

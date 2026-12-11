@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeCal } from '../src/core/market.js';
 import { searchAll } from '../src/core/search.js';
-import { exportJson, csvEvents, csvNotes, csvReviews } from '../src/core/export.js';
+import { exportJson, csvEvents, csvNotes, csvReviews, csvStocks, csvStockNotes } from '../src/core/export.js';
 import { pickDaily } from '../src/core/daily.js';
 import { sampleDb, TRICKY_MEMO, SQ_TITLE } from './fixtures.js';
 
@@ -148,4 +148,80 @@ test('今日の1件', () => {
   assert.equal(pickDaily(list, '2026-12-11').id, sorted[(days + 1) % 3]);
   assert.equal(pickDaily(list, '2026-12-10', 2).id, sorted[(days + 2) % 3]);
   assert.equal(pickDaily(list, '2026-12-10', -1).id, sorted[(days - 1) % 3]);
+});
+
+// ---- 銘柄（名前は「見本：」、コードは実在しない 9999・999A など） ----
+const stk = (id, code, name, p = {}) => ({ id, code, name, status: 'watch', priority: 2, rangeLow: null, rangeHigh: null, stopLoss: null, takeProfit: null,
+  costPrice: null, price: null, priceDate: '', reason: '', tags: [], earningsDate: '', rightsMonths: [], createdAt: T0, updatedAt: T0, deleted: false, ...p });
+const snote = (id, stockId, date, text, price = null, deleted = false) => ({ id, stockId, date, text, price, createdAt: `${date}T01:00:00.000Z`, updatedAt: T0, deleted });
+function withStocks(db) {
+  db.master.stocks = [
+    stk('s-ex01-0001', '9999', '見本：架空工業', { reason: '見本：受注が戻る見込み', tags: ['見本テーマ', '半導体'], priority: 3, rangeLow: 2400, rangeHigh: 2600,
+      price: 2710, priceDate: '2026-12-09', earningsDate: '2027-02-10', rightsMonths: [3, 9] }),
+    stk('s-ex02-0002', '999A', '見本：架空商事', { status: 'pass' }),
+    stk('s-ex03-0003', '9998', '見本：消した銘柄', { reason: '見本：消した銘柄だけの語', deleted: true }),
+  ];
+  db.years[2026].stockNotes = [
+    snote('sn-ex01-0001', 's-ex01-0001', '2026-12-09', '見本：決算前に様子見, "様子"', 2710),
+    snote('sn-ex02-0002', 's-ex03-0003', '2026-12-08', '見本：消した銘柄のメモ'),
+    snote('sn-ex03-0003', 's-ex01-0001', '2026-12-01', '見本：消したメモ', null, true),
+  ];
+  db.years[2025].stockNotes = [snote('sn-ex04-0004', 's-ex01-0001', '2025-06-02', '見本：去年のメモ\n2行目', 1980.5)];
+  return db;
+}
+
+test('検索：銘柄のコード・名前・狙う理由・タグ、銘柄のメモの本文で見つける', () => {
+  const db = withStocks(sampleDb());
+  for (const q of ['9999', '架空工業', '受注', '半導体', '見本テーマ']) {
+    const rs = searchAll(db, q, {}, cal).filter(r => r.type === 'stock');
+    assert.deepEqual(rs.map(r => [r.stockId, r.title]), [['s-ex01-0001', '見本：架空工業（9999）']], q);
+  }
+  assert.equal(searchAll(db, '999a', {}, cal)[0].stockId, 's-ex02-0002');   // 見送りも探せる。英字は大小を問わない
+  const [n] = searchAll(db, '様子見', {}, cal);
+  assert.deepEqual([n.type, n.year, n.month, n.stockId, n.stockNoteId], ['stockNote', 2026, 12, 's-ex01-0001', 'sn-ex01-0001']);
+  assert.match(n.title, /見本：架空工業（9999）のメモ/);
+  assert.match(n.snippet, /決算前に様子見/);
+  // 種類「銘柄」は銘柄とメモの両方。年を指定したらメモだけ（銘柄は年を持たない）
+  assert.deepEqual(searchAll(db, '見本', { type: 'stock' }, cal).map(r => r.type).sort(), ['stock', 'stock', 'stockNote', 'stockNote']);
+  assert.deepEqual(searchAll(db, '見本', { type: 'stock', year: 2025 }, cal).map(r => r.stockNoteId), ['sn-ex04-0004']);
+  assert.ok(searchAll(db, '架空', { type: 'note' }, cal).every(r => r.type === 'note'));
+  // 重要度の絞り込みは銘柄の優先度で見る（メモはその銘柄の優先度）
+  assert.deepEqual(searchAll(db, '見本', { type: 'stock', minImportance: 3 }, cal).map(r => r.stockNoteId || r.stockId), ['s-ex01-0001', 'sn-ex01-0001', 'sn-ex04-0004']);
+});
+
+test('検索：削除した銘柄・メモ、削除した銘柄のメモは出さない', () => {
+  const db = withStocks(sampleDb());
+  assert.deepEqual(searchAll(db, '消した銘柄だけの語', {}, cal), []);
+  assert.deepEqual(searchAll(db, '消した銘柄のメモ', {}, cal), []);
+  assert.deepEqual(searchAll(db, '消したメモ', {}, cal), []);
+  db.master.stocks[2].deleted = false;                                   // 削除を外せば出る（空振りしていない）
+  assert.equal(searchAll(db, '消した銘柄だけの語', {}, cal).length, 1);
+  assert.equal(searchAll(db, '消した銘柄のメモ', {}, cal).length, 1);
+  db.years[2026].stockNotes[2].deleted = false;
+  assert.equal(searchAll(db, '消したメモ', {}, cal).length, 1);
+});
+
+test('CSV：銘柄・銘柄のメモ（削除した物は除く）。ルールのきっかけに銘柄のメモ', () => {
+  const db = withStocks(sampleDb());
+  const s = csvStocks(db);
+  assert.ok(s.startsWith('﻿コード,銘柄名,状態,優先度,狙う価格帯の下限,狙う価格帯の上限,損切りの目安,利確の目安,取得単価,株価,株価を書いた日,狙う理由,タグ,次の決算発表日,権利確定月\r\n'));
+  assert.deepEqual(lines(s), [
+    'コード,銘柄名,状態,優先度,狙う価格帯の下限,狙う価格帯の上限,損切りの目安,利確の目安,取得単価,株価,株価を書いた日,狙う理由,タグ,次の決算発表日,権利確定月',
+    '9999,見本：架空工業,監視中,★★★,2400,2600,,,,2710,2026-12-09,見本：受注が戻る見込み,見本テーマ 半導体,2027-02-10,3月・9月',
+    '999A,見本：架空商事,見送り,★★,,,,,,,,,,,',
+    '']);
+  const sn = csvStockNotes(db);
+  assert.ok(sn.startsWith('﻿コード,銘柄名,日付,株価,本文\r\n'));
+  assert.deepEqual(lines(sn), [
+    'コード,銘柄名,日付,株価,本文',
+    '9999,見本：架空工業,2025-06-02,1980.5,"見本：去年のメモ\n2行目"',
+    '9999,見本：架空工業,2026-12-09,2710,"見本：決算前に様子見, ""様子"""',
+    '']);
+  db.master.notes.push({ id: 'n-ex01-0001', kind: 'rule', text: '見本：銘柄のメモから', reason: '',
+    links: [{ year: 2026, stockNoteId: 'sn-ex01-0001' }, { year: 2026, stockNoteId: 'sn-ex02-0002' }],
+    createdAt: '2026-12-10T00:00:00.000Z', updatedAt: T0, deleted: false });
+  assert.equal(lines(csvNotes(db)).at(-2), 'ルール,見本：銘柄のメモから,,見本：架空工業（9999）のメモ 2026/12/9');   // 削除した銘柄のメモは出さない
+  // 古いデータ（stocks・stockNotes が無い）は見出しだけ
+  assert.deepEqual(lines(csvStocks(sampleDb())).slice(1), ['']);
+  assert.deepEqual(lines(csvStockNotes(sampleDb())).slice(1), ['']);
 });

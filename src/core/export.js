@@ -2,6 +2,7 @@
 // CSV：先頭に BOM、行の区切りは CRLF。カンマ・引用符・改行を含むセルは "…" で包み、" は "" にする（セルの中の改行は \n のまま）
 import { ymd } from './util.js';
 import { alive, placeYear } from './model.js';
+import { stockLabel } from './stocks.js';
 
 const CSV_BOM = '﻿';
 const EX_KIND = { rule: 'ルール', proverb: '格言' };
@@ -44,8 +45,15 @@ export function csvEvents(db, cal) {
   return csvText(['年', '月', '週', '実日付', '目安日', '種別', 'カテゴリ', '内容', '影響', '重要度', 'メモ'], rows);
 }
 
-// きっかけ（記録へのリンク）→「2025年8月 名前」。削除印付き・見つからない記録は出さない
+// きっかけ（記録へのリンク）→「2025年8月 名前」。銘柄のメモへのリンク（stockNoteId）→「名前（コード）のメモ 2026/12/9」
+// 削除印付き・見つからない記録（銘柄のメモは銘柄の削除も）は出さない
 function exLinkLabel(db, link) {
+  if (link && link.stockNoteId) {
+    const syd = db.years && db.years[link.year];
+    const n = syd && alive(syd.stockNotes).find(x => x.id === link.stockNoteId);
+    const s = n && alive(db.master.stocks).find(x => x.id === n.stockId);
+    return s ? `${stockLabel(s)}のメモ ${String(n.date || '').split('-').map(Number).join('/')}` : null;
+  }
   const yd = db.years && db.years[link.year];
   const e = yd && alive(yd.entries).find(x => x.id === link.entryId);
   if (!e) return null;
@@ -71,4 +79,31 @@ export function csvReviews(db) {
     for (const rv of alive(db.years[y].reviews).slice().sort((a, b) => a.month - b.month)) rows.push([y, rv.month, rv.text]);
   }
   return csvText(['年', '月', '本文'], rows);
+}
+
+// 銘柄：削除していない物をコード順に。数は円のまま（カンマを付けない）、タグは空白区切り、権利確定月は「3月・9月」
+const EX_STOCK_STATUS = { watch: '監視中', hold: '保有中', pass: '見送り' };
+const exNum = v => (typeof v === 'number' && Number.isFinite(v) ? v : '');
+
+export function csvStocks(db) {
+  const stocks = alive(db.master.stocks).slice().sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
+  const rows = stocks.map(s => [s.code, s.name, EX_STOCK_STATUS[s.status] || s.status, exStars(s.priority),
+    exNum(s.rangeLow), exNum(s.rangeHigh), exNum(s.stopLoss), exNum(s.takeProfit), exNum(s.costPrice), exNum(s.price), s.priceDate || '',
+    s.reason || '', (Array.isArray(s.tags) ? s.tags : []).join(' '), s.earningsDate || '',
+    (Array.isArray(s.rightsMonths) ? s.rightsMonths : []).slice().sort((a, b) => a - b).map(m => `${m}月`).join('・')]);
+  return csvText(['コード', '銘柄名', '状態', '優先度', '狙う価格帯の下限', '狙う価格帯の上限', '損切りの目安', '利確の目安', '取得単価', '株価',
+    '株価を書いた日', '狙う理由', 'タグ', '次の決算発表日', '権利確定月'], rows);
+}
+
+// 銘柄のメモ：古い日付から（同じ日は作った順）。削除したメモと、削除した銘柄のメモは除く
+export function csvStockNotes(db) {
+  const byId = new Map(alive(db.master.stocks).map(s => [s.id, s]));
+  const list = [];
+  for (const y of exYears(db)) for (const n of alive(db.years[y].stockNotes)) if (byId.has(n.stockId)) list.push(n);
+  list.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) || (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0));
+  const rows = list.map(n => {
+    const s = byId.get(n.stockId);
+    return [s.code, s.name, n.date || '', exNum(n.price), n.text || ''];
+  });
+  return csvText(['コード', '銘柄名', '日付', '株価', '本文'], rows);
 }

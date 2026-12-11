@@ -5,10 +5,13 @@
 //   時期だけの物はカレンダーの上に帯、日付の無い物はカレンダーの下。日を押すとその日の一覧をカレンダーの下に出す
 // ・週ごとの一覧：PC はエクセルの列の表、スマホはカード。各週に「臨時イベントを追加」
 // ・詳細は PC は一覧の右、スマホは全画面（view-detail.js）。末尾に今月の振り返り
+// ・銘柄の予定（決算・権利付最終日）もカレンダーのマスと週ごとの一覧に重ねる（折れ線の印。カテゴリは「銘柄」、影響・メモは空）。
+//   押すと銘柄の詳細。「他 n件」・★★★の印・重要度の絞り込みは銘柄の優先度で1件として数える。カテゴリで絞ると出ない
 import { h, clear, fmtMd, stars, bindValue } from './dom.js';
 import { ymd, weekday, daysInMonth, weekOfDay, parseYmd } from '../core/util.js';
 import { alive, monthItems, placeYear } from '../core/model.js';
 import { renderDetail, renderAdhocForm } from './view-detail.js';
+import { stockHash, stockEventItems, stockMergeItems, stockEvIcon } from './view-stocks.js';
 
 // 絞り込みは開いているあいだだけ覚える（端末には残さない）
 const monthFilter = { minImp: 1, categoryId: '' };
@@ -111,7 +114,8 @@ function monthPass(i) {
 
 function monthDrawBody(st) {
   const box = clear(st.body);
-  const items = monthItems(st.ctx.db, st.y, st.m, st.ctx.cal()).filter(monthPass);
+  const sitems = stockEventItems(st.ctx, ymd(st.y, st.m, 1), ymd(st.y, st.m, daysInMonth(st.y, st.m)));
+  const items = stockMergeItems(monthItems(st.ctx.db, st.y, st.m, st.ctx.cal()), sitems).filter(monthPass);
   box.appendChild(monthMode(st) === 'list' ? monthList(st, items) : monthCalendar(st, items));
   box.appendChild(monthReview(st));
   monthMarkSelected(st);
@@ -193,9 +197,16 @@ function monthDateLabel(st, i) {
   return h('span', { class: i.dateKind === 'guess' ? 'dt guess' : 'dt', title: i.dateKind === 'guess' ? '目安の日付' : null }, i.dates.map(fmt).join('・'));
 }
 
-const monthIsAdhoc = i => !i.template;
+const monthIsAdhoc = i => !i.template && !i.stock;
+const monthStockOpen = (st, i) => st.ctx.go(stockHash({ s: i.stock.id }));
 
 function monthRow(st, i, cats) {
+  if (i.stock) {
+    const open = () => monthStockOpen(st, i);
+    return h('tr', { class: `m-row imp${i.importance} stock`, 'data-role': 'item', 'data-key': i.key, tabindex: '0', onclick: open, onkeydown: monthKeys(open) },
+      h('td', { class: 'm-c-date' }, monthDateLabel(st, i)), h('td', {}, '銘柄'), h('td', { class: 'm-c-title' }, stockEvIcon(), i.title),
+      h('td', { class: 'm-c-impact' }), h('td', { class: 'm-c-imp' }, stars(i.importance)), h('td', { class: 'm-c-memo' }));
+  }
   const cat = cats.get(i.categoryId);
   return h('tr', { class: `m-row imp${i.importance}`, 'data-role': 'item', 'data-key': i.key, tabindex: '0',
     onclick: () => monthOpen(st, { d: i.key }), onkeydown: monthKeys(() => monthOpen(st, { d: i.key })) },
@@ -208,6 +219,13 @@ function monthRow(st, i, cats) {
 }
 
 function monthCard(st, i, cats) {
+  if (i.stock) {
+    const open = () => monthStockOpen(st, i);
+    return h('div', { class: `m-card imp${i.importance} stock`, 'data-role': 'item', 'data-key': i.key, role: 'button', tabindex: '0', onclick: open, onkeydown: monthKeys(open) },
+      h('div', { class: 'm-card-1' }, monthDateLabel(st, i), h('span', { class: 'm-imp' }, stars(i.importance))),
+      h('div', { class: 'm-card-2' }, stockEvIcon(), i.title),
+      h('div', { class: 'm-card-3' }, h('span', {}, '銘柄')));
+  }
   const cat = cats.get(i.categoryId);
   return h('div', { class: `m-card imp${i.importance}`, 'data-role': 'item', 'data-key': i.key, role: 'button', tabindex: '0',
     onclick: () => monthOpen(st, { d: i.key }), onkeydown: monthKeys(() => monthOpen(st, { d: i.key })) },
@@ -281,11 +299,12 @@ function monthCalendar(st, items) {
     grid.appendChild(h('div', { class: cls, 'data-role': 'day', 'data-date': date, role: 'button', tabindex: '0',
       'aria-label': `${fmtMd(date)}${note ? ` ${note}` : ''} イベント${evs.length}件`, onclick: pick, onkeydown: monthKeys(pick) },
       h('div', { class: 'm-dnum' }, h('span', { class: 'n' }, String(d)), pc && note ? h('span', { class: 'hol' }, note) : null),
-      pc ? [evs.slice(0, 3).map(i => h('button', { type: 'button', class: `m-ev imp${i.importance}${i.dateKind === 'guess' ? ' guess' : ''}`,
+      pc ? [evs.slice(0, 3).map(i => h('button', { type: 'button', class: `m-ev imp${i.importance}${i.dateKind === 'guess' ? ' guess' : ''}${i.stock ? ' stock' : ''}`,
         'data-role': 'cal-item', 'data-key': i.key, title: i.title, onclick: e => {
           e.stopPropagation();
-          monthOpen(st, { d: i.key });
-        } }, i.title)),
+          if (i.stock) monthStockOpen(st, i);
+          else monthOpen(st, { d: i.key });
+        } }, i.stock ? stockEvIcon() : null, i.title)),
       evs.length > 3 ? h('span', { class: 'm-more' }, `他 ${evs.length - 3}件`) : null]
         : top3 ? h('span', { class: 'm-mark', 'data-role': 'mark' }, top3 === 1 ? '★' : `★×${top3}`) : null));
   }
@@ -305,7 +324,8 @@ function monthCalendar(st, items) {
   return h('div', { class: 'm-calwrap' },
     periods.length ? h('div', { class: 'm-bands', 'data-role': 'bands' }, periods.map(i => monthBand(st, i))) : null,
     grid,
-    h('div', { class: 'legend' }, h('span', {}, h('i', { class: 'lg-guess' }), '目安の日付'), h('span', {}, h('i', { class: 'lg-closed' }), '休業日')),
+    h('div', { class: 'legend' }, h('span', {}, h('i', { class: 'lg-guess' }), '目安の日付'), h('span', {}, h('i', { class: 'lg-closed' }), '休業日'),
+      h('span', {}, stockEvIcon(), '銘柄の予定（決算・権利付最終日）')),
     off.length ? h('div', { class: 'm-undated', 'data-role': 'undated' }, h('span', { class: 'm-undated-cap' }, '日付が決まっていない'),
       off.map(i => h('button', { type: 'button', class: `m-chip imp${i.importance}`, 'data-role': 'undated-item', 'data-key': i.key,
         onclick: () => monthOpen(st, { d: i.key }) }, `${i.dateText ? `${i.dateText} ` : ''}${i.title}`))) : null,

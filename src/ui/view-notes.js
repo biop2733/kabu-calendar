@@ -1,11 +1,14 @@
 // ルール・格言（設計書 8.4）。#/notes/rule|proverb（?add=1 で追加、?edit=<id> で編集、?id=<id> でその1件に印）
 // ・タブでルールと格言を切り替える。一覧は本文・理由（格言は出典）・きっかけのリンク。並びは作った順
 // ・きっかけを押すと、その年・月の詳細を開く。記録が削除印付き・見つからないなら「（削除された記録）」で押せない
+//   銘柄のメモへのきっかけ（{year, stockNoteId}）は「名前（コード）のメモ 12/10」、押すと銘柄の詳細。メモか銘柄が削除済みなら同じく押せない
 // ・追加は「追加」で確定（本文が空なら足さない）。編集は打つたびに保存。削除は確認を挟む
 import { h, uiClone, field, bindValue } from './dom.js';
-import { newId } from '../core/util.js';
+import { newId, parseYmd } from '../core/util.js';
 import { alive, placeYear } from '../core/model.js';
 import { monthHash } from './view-month.js';
+import { stockLabel } from '../core/stocks.js';
+import { stockHash } from './view-stocks.js';
 
 export const NOTES_KIND = {
   rule: { name: 'ルール', reason: 'なぜ守るか' },
@@ -15,12 +18,20 @@ export const NOTES_KIND = {
 const notesSorted = (ctx, kind) => alive(ctx.db.master.notes).filter(n => n.kind === kind).slice()
   .sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
-// きっかけ（{year, entryId}）→ { label, hash }。記録が削除印付き・見つからないなら hash は null
+// きっかけ（{year, entryId} か {year, stockNoteId}）→ { label, hash }。記録が削除印付き・見つからないなら hash は null
 // places：年 → placeYear の結果（同じ描画の中で使い回す）
 export function noteLinkInfo(ctx, link, places = new Map()) {
   const gone = { label: '（削除された記録）', hash: null };
   const y = Number(link && link.year);
   const yd = ctx.db.years[y];
+  if (link && link.stockNoteId) {
+    const n = yd && alive(yd.stockNotes).find(x => x.id === link.stockNoteId);
+    const s = n && alive(ctx.db.master.stocks).find(x => x.id === n.stockId);
+    if (!s) return gone;
+    const d = parseYmd(n.date || '');
+    const day = !Number.isFinite(d.d) ? '' : d.y === parseYmd(ctx.today).y ? `${d.m}/${d.d}` : `${d.y}/${d.m}/${d.d}`;
+    return { label: `${stockLabel(s)}のメモ ${day}`.trim(), hash: stockHash({ s: s.id }) };
+  }
   const e = yd && alive(yd.entries).find(x => x.id === link.entryId);
   if (!e) return gone;
   if (!places.has(y)) places.set(y, placeYear(ctx.db, y, ctx.cal()));

@@ -1,17 +1,20 @@
 // ホーム（設計書 8.2、見た目はデザイン刷新 §10）。#/home
 // ・見出しは「YYYY年M月 第n週」
-// ・数字のタイル：今週のイベント件数・今週と来週の★★★の件数（押すと今月の月ページ）。
+// ・数字のタイル：今週のイベント件数・今週と来週の★★★の件数（押すと今月の月ページ。どちらも銘柄の予定を含む＝下の一覧の行の数）、
+//   価格帯に入った銘柄の件数（押すと銘柄の一覧。絞り込みを初めの形に戻す）。
 //   12月は来年の公表日程が未入力なら「来年の日程が未入力 n件」のタイル（淡いピンク）を足し、実日付の入力一覧（設定）へ案内する
 // ・今日の1件：ルール・格言（本文が空の物は除く）から日付で決まる1件。「次へ」で送る（開いているあいだだけ）
 // ・今週・来週：重要度の高い順。左に日付のタイル。★★★は強調し、★★以下は「▸ ★★以下 n件」に畳む。行を押すとその月の詳細を開く
+//   銘柄の予定（決算・権利付最終日）も日付の位置に混ぜる。★は銘柄の優先度、押すと銘柄の詳細
 // ・去年の今ごろ：過去の同じ月・週で、メモのある記録を新しい年から（最大5年分）。縦の線と丸の時系列
 // ・「メモを書く」は今週の月ページを、その週の一覧で開く（#/month/<年>/<月>?w=<週>。表示の好みは変えない）
 import { h, clear, fmtMd, stars, wdName, icon } from './dom.js';
-import { parseYmd } from '../core/util.js';
+import { parseYmd, ymd, daysInMonth } from '../core/util.js';
 import { alive, currentWeek, nextWeek, weekItems, pastSameWeek, unscheduledCount } from '../core/model.js';
 import { pickDaily } from '../core/daily.js';
 import { monthHash } from './view-month.js';
 import { NOTES_KIND, noteLinkInfo, noteLinkEl } from './view-notes.js';
+import { stockHash, stockEventItems, stockMergeItems, stockInCount, stockResetFilter, stockEvIcon } from './view-stocks.js';
 
 let homeDailyDay = '';
 let homeDailyOffset = 0;   // 「次へ」で送った数。日が替われば 0 に戻す
@@ -23,8 +26,8 @@ export function renderHome(ctx, el) {
   const nw = nextWeek(cw);
   const cal = ctx.cal();
   ctx.setTitle(`${cw.year}年${cw.month}月 第${cw.week}週`);
-  const thisItems = weekItems(ctx.db, cw, cal);
-  const nextItems = weekItems(ctx.db, nw, cal);
+  const thisItems = homeWithStocks(ctx, cw, weekItems(ctx.db, cw, cal));
+  const nextItems = homeWithStocks(ctx, nw, weekItems(ctx.db, nw, cal));
   el.appendChild(h('div', { class: 'stack home' },
     homeTiles(ctx, cw, thisItems, nextItems),
     homeDaily(ctx),
@@ -35,23 +38,33 @@ export function renderHome(ctx, el) {
       h('a', { class: 'btn primary', 'data-role': 'write-memo', href: monthHash(cw.year, cw.month, { w: cw.week }) }, 'メモを書く', icon('arrow')))));
 }
 
+// 週の日付の範囲（第4週は月末まで）
+function homeWeekRange({ year, month, week }) {
+  const start = [1, 8, 15, 22][week - 1];
+  return [ymd(year, month, start), ymd(year, month, week < 4 ? start + 6 : daysInMonth(year, month))];
+}
+
+// その週のイベントに銘柄の予定を日付の位置で混ぜる
+const homeWithStocks = (ctx, wk, items) => stockMergeItems(items, stockEventItems(ctx, ...homeWeekRange(wk)));
+
 // 数字のタイル。未入力の日程は 12月に1件以上あるときだけ（今までの注意のお知らせの代わり）
 function homeTiles(ctx, cw, thisItems, nextItems) {
   const month = monthHash(cw.year, cw.month);
   // 見出しは折り返してよい所で分けて渡す（スマホの狭いタイルで語の途中で折れない）
-  const tile = (role, label, n, href, pink) => h('a', { class: pink ? 'h-tile pink' : 'h-tile', 'data-role': role, href },
+  const tile = (role, label, n, href, pink, onclick) => h('a', { class: pink ? 'h-tile pink' : 'h-tile', 'data-role': role, href, onclick },
     h('span', { class: 'h-tile-k' }, label.map(c => (typeof c === 'string' ? h('span', { class: 'h-k' }, c) : c))),
     h('span', { class: 'h-tile-v' }, String(n), h('small', {}, '件')));
   const top = thisItems.concat(nextItems).filter(i => homeImp(i) >= 3).length;
   const tiles = [
     tile('tile-week', ['今週の', 'イベント'], thisItems.length, month, false),
     tile('tile-top', ['今週・来週の', h('span', { class: 'h-k h-star' }, '★★★')], top, month, false),
+    tile('tile-stocks', ['価格帯に', '入った銘柄'], stockInCount(ctx), stockHash(), false, stockResetFilter),
   ];
   if (cw.month === 12) {
     const n = unscheduledCount(ctx.db, cw.year + 1);
     if (n > 0) tiles.push(tile('unscheduled', ['来年の日程が', '未入力'], n, `#/settings?sec=schedule&year=${cw.year + 1}`, true));
   }
-  return h('div', { class: 'h-tiles' }, tiles);
+  return h('div', { class: tiles.length > 3 ? 'h-tiles n4' : 'h-tiles' }, tiles);
 }
 
 // 今日の1件の文字の大きさ：短い文は大きく、長い文・複数行は段階的に下げる（下限 20px は CSS）
@@ -115,6 +128,11 @@ function homeDateTile(i) {
 }
 
 function homeRow(i) {
+  if (i.stock) {
+    return h('a', { class: `h-row imp${i.importance} stock`, 'data-role': 'home-item', 'data-key': i.key, href: stockHash({ s: i.stock.id }) },
+      homeDateTile(i), h('span', { class: 'h-main' }, h('span', { class: 'h-title' }, stockEvIcon(), i.title)),
+      h('span', { class: 'h-imp' }, stars(i.importance)));
+  }
   const many = i.dateKind !== 'period' && i.dates.length > 1 ? i.dates.map(fmtMd).join('・') : '';
   const memo = i.memo.trim() ? 'メモあり' : '';
   return h('a', { class: `h-row imp${i.importance}`, 'data-role': 'home-item', 'data-key': i.key, href: monthHash(i.year, i.month, { d: i.key }) },

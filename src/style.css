@@ -587,3 +587,9 @@ td.sk-price .sk-pval,td.sk-price .sk-pdate{ display:block; }
 .sk-note-head{ display:flex; gap:10px; font-size:var(--fs-12); font-weight:700; color:var(--ink-2); font-variant-numeric:tabular-nums; }
 .sk-note-text{ font-size:var(--fs-13); white-space:pre-wrap; overflow-wrap:anywhere; }
 .sk-note .btns{ margin:0; }
+/* 銘柄の予定（ホーム・月）：イベントと見分ける小さな折れ線の印 */
+.sk-ev-ico{ width:13px; height:13px; stroke-width:2.2; color:var(--tq-strong); vertical-align:-2px; margin-right:4px; }
+.m-ev .sk-ev-ico{ width:12px; height:12px; margin-right:3px; }
+.legend .sk-ev-ico{ margin-right:0; }
+/* ホームのタイルが4つのとき（12月の未入力の日程）、スマホは2列 */
+.shell.sp .h-tiles.n4{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }

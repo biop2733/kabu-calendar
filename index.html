@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ECnT48Z4Bq7Dx57vKoXfS0IoHjdbE13xBwAfikpfGwk='; style-src 'unsafe-inline'; connect-src https://api.github.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EDAF2Cli6njsC4H0Nax5sXdh9vXUMYr1NVtEpAXZWj0='; style-src 'unsafe-inline'; connect-src https://api.github.com; img-src data:; base-uri 'none'; form-action 'none'">
 <title>月イベント</title>
 <style>/* ============================================================
    月イベント記録ツールの見た目（案A 改-1 ライト・アクセント／ターコイズ・ピンク基調）
@@ -594,13 +594,19 @@ td.sk-price .sk-pval,td.sk-price .sk-pdate{ display:block; }
 .sk-note-head{ display:flex; gap:10px; font-size:var(--fs-12); font-weight:700; color:var(--ink-2); font-variant-numeric:tabular-nums; }
 .sk-note-text{ font-size:var(--fs-13); white-space:pre-wrap; overflow-wrap:anywhere; }
 .sk-note .btns{ margin:0; }
+/* 銘柄の予定（ホーム・月）：イベントと見分ける小さな折れ線の印 */
+.sk-ev-ico{ width:13px; height:13px; stroke-width:2.2; color:var(--tq-strong); vertical-align:-2px; margin-right:4px; }
+.m-ev .sk-ev-ico{ width:12px; height:12px; margin-right:3px; }
+.legend .sk-ev-ico{ margin-right:0; }
+/* ホームのタイルが4つのとき（12月の未入力の日程）、スマホは2列 */
+.shell.sp .h-tiles.n4{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script>(() => {
 'use strict';
-const APP_VERSION = "2026-12-11 18:34";
+const APP_VERSION = "2026-12-11 18:40";
 // ---- core/util.js ----
 // 日付の土台。日付は 'YYYY-MM-DD' の文字列、計算は Date.UTC で行う（端末の時差に左右されない）
 
@@ -1318,6 +1324,8 @@ function mergeDocs(base, local, remote, now) {
 // ---- core/search.js ----
 // 検索（設計書 8.6）。NFKC＋小文字にそろえて部分一致。空白で区切った語をすべて含む物だけ
 // 並び：定例（月・週・order）→ 年の新しい順に 記録・臨時（月の並び）→ 振り返り（月順）→ ルール・格言（createdAt 順）
+//       → 銘柄（コード順）→ 銘柄のメモ（新しい順）。種類「銘柄」（type: 'stock'）は銘柄とそのメモの両方。重要度は銘柄の優先度で見る
+
 
 
 const srNorm = s => String(s ?? '').normalize('NFKC').toLowerCase();
@@ -1344,19 +1352,20 @@ const srHit = (fields, terms) => {
 };
 
 // filters = { year?, minImportance?, categoryId?, type? }
+// 結果：{ type, year, month, title, snippet, itemKey, noteId, stockId, stockNoteId }
 function searchAll(db, query, filters = {}, cal) {
   const terms = srNorm(query).split(/\s+/).filter(Boolean);
   if (!terms.length) return [];
   const f = filters || {};
   const out = [];
   const add = (r, fields, importance, categoryId) => {
-    if (f.type && r.type !== f.type) return;
+    if (f.type && r.type !== f.type && !(f.type === 'stock' && r.type === 'stockNote')) return;
     if (f.year != null && r.year !== f.year) return;
     if (f.minImportance != null && !(importance >= f.minImportance)) return;
     if (f.categoryId != null && categoryId !== f.categoryId) return;
     if (!srHit(fields, terms)) return;
     out.push({ type: r.type, year: r.year, month: r.month, title: r.title, snippet: srSnippet(fields, terms),
-      itemKey: r.itemKey ?? null, noteId: r.noteId ?? null });
+      itemKey: r.itemKey ?? null, noteId: r.noteId ?? null, stockId: r.stockId ?? null, stockNoteId: r.stockNoteId ?? null });
   };
 
   const templates = alive(db.master.templates).slice()
@@ -1388,12 +1397,33 @@ function searchAll(db, query, filters = {}, cal) {
   for (const n of notes) {
     add({ type: 'note', year: null, month: null, title: String(n.text ?? '').split('\n')[0], noteId: n.id }, [n.text, n.reason], null, null);
   }
+
+  // 銘柄（削除していない物。見送りも出す）と、そのメモ（削除した銘柄のメモは出さない）
+  const stocks = alive(db.master.stocks).slice().sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
+  const byId = new Map(stocks.map(s => [s.id, s]));
+  for (const s of stocks) {
+    add({ type: 'stock', year: null, month: null, title: stockLabel(s), stockId: s.id },
+      [s.code, s.name, s.reason, (Array.isArray(s.tags) ? s.tags : []).join(' ')], Number(s.priority) || null, null);
+  }
+  const snotes = [];
+  for (const y of years) {
+    for (const n of alive(db.years[y].stockNotes)) if (byId.has(n.stockId)) snotes.push({ y, n });
+  }
+  snotes.sort((a, b) => (a.n.date < b.n.date ? 1 : a.n.date > b.n.date ? -1 : 0) || (a.n.createdAt < b.n.createdAt ? 1 : a.n.createdAt > b.n.createdAt ? -1 : 0));
+  for (const { y, n } of snotes) {
+    const s = byId.get(n.stockId);
+    const month = /^\d{4}-\d{2}-\d{2}$/.test(n.date || '') ? Number(n.date.slice(5, 7)) : null;
+    const day = month ? `${month}/${Number(n.date.slice(8, 10))}` : '';
+    add({ type: 'stockNote', year: y, month, title: `${stockLabel(s)}のメモ ${day}`.trim(), stockId: s.id, stockNoteId: n.id },
+      [n.text], Number(s.priority) || null, null);
+  }
   return out;
 }
 
 // ---- core/export.js ----
 // 書き出し（設計書 2 章 31）。JSON は削除印付きも含む全部、CSV は削除印付きを除いて Excel で読める形
 // CSV：先頭に BOM、行の区切りは CRLF。カンマ・引用符・改行を含むセルは "…" で包み、" は "" にする（セルの中の改行は \n のまま）
+
 
 
 
@@ -1438,8 +1468,15 @@ function csvEvents(db, cal) {
   return csvText(['年', '月', '週', '実日付', '目安日', '種別', 'カテゴリ', '内容', '影響', '重要度', 'メモ'], rows);
 }
 
-// きっかけ（記録へのリンク）→「2025年8月 名前」。削除印付き・見つからない記録は出さない
+// きっかけ（記録へのリンク）→「2025年8月 名前」。銘柄のメモへのリンク（stockNoteId）→「名前（コード）のメモ 2026/12/9」
+// 削除印付き・見つからない記録（銘柄のメモは銘柄の削除も）は出さない
 function exLinkLabel(db, link) {
+  if (link && link.stockNoteId) {
+    const syd = db.years && db.years[link.year];
+    const n = syd && alive(syd.stockNotes).find(x => x.id === link.stockNoteId);
+    const s = n && alive(db.master.stocks).find(x => x.id === n.stockId);
+    return s ? `${stockLabel(s)}のメモ ${String(n.date || '').split('-').map(Number).join('/')}` : null;
+  }
   const yd = db.years && db.years[link.year];
   const e = yd && alive(yd.entries).find(x => x.id === link.entryId);
   if (!e) return null;
@@ -1465,6 +1502,33 @@ function csvReviews(db) {
     for (const rv of alive(db.years[y].reviews).slice().sort((a, b) => a.month - b.month)) rows.push([y, rv.month, rv.text]);
   }
   return csvText(['年', '月', '本文'], rows);
+}
+
+// 銘柄：削除していない物をコード順に。数は円のまま（カンマを付けない）、タグは空白区切り、権利確定月は「3月・9月」
+const EX_STOCK_STATUS = { watch: '監視中', hold: '保有中', pass: '見送り' };
+const exNum = v => (typeof v === 'number' && Number.isFinite(v) ? v : '');
+
+function csvStocks(db) {
+  const stocks = alive(db.master.stocks).slice().sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
+  const rows = stocks.map(s => [s.code, s.name, EX_STOCK_STATUS[s.status] || s.status, exStars(s.priority),
+    exNum(s.rangeLow), exNum(s.rangeHigh), exNum(s.stopLoss), exNum(s.takeProfit), exNum(s.costPrice), exNum(s.price), s.priceDate || '',
+    s.reason || '', (Array.isArray(s.tags) ? s.tags : []).join(' '), s.earningsDate || '',
+    (Array.isArray(s.rightsMonths) ? s.rightsMonths : []).slice().sort((a, b) => a - b).map(m => `${m}月`).join('・')]);
+  return csvText(['コード', '銘柄名', '状態', '優先度', '狙う価格帯の下限', '狙う価格帯の上限', '損切りの目安', '利確の目安', '取得単価', '株価',
+    '株価を書いた日', '狙う理由', 'タグ', '次の決算発表日', '権利確定月'], rows);
+}
+
+// 銘柄のメモ：古い日付から（同じ日は作った順）。削除したメモと、削除した銘柄のメモは除く
+function csvStockNotes(db) {
+  const byId = new Map(alive(db.master.stocks).map(s => [s.id, s]));
+  const list = [];
+  for (const y of exYears(db)) for (const n of alive(db.years[y].stockNotes)) if (byId.has(n.stockId)) list.push(n);
+  list.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) || (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0));
+  const rows = list.map(n => {
+    const s = byId.get(n.stockId);
+    return [s.code, s.name, n.date || '', exNum(n.price), n.text || ''];
+  });
+  return csvText(['コード', '銘柄名', '日付', '株価', '本文'], rows);
 }
 
 // ---- core/daily.js ----
@@ -2489,7 +2553,7 @@ function setHolidays(ctx, hub) {
   return sec;
 }
 
-// ---- 書き出し（設計書 8.7）：JSON は全データ（控え用）、CSV は Excel で見る用の3つ。ファイル名は kabu-<種類>-<YYYYMMDD> ----
+// ---- 書き出し（設計書 8.7）：JSON は全データ（控え用）、CSV は Excel で見る用の5つ。ファイル名は kabu-<種類>-<YYYYMMDD> ----
 function setExport(ctx) {
   const stamp = ctx.today.replaceAll('-', '');
   const items = [
@@ -2497,6 +2561,8 @@ function setExport(ctx) {
     ['events', 'CSV イベント', 'csv', 'text/csv', () => csvEvents(ctx.db, ctx.cal())],
     ['notes', 'CSV ルール・格言', 'csv', 'text/csv', () => csvNotes(ctx.db)],
     ['reviews', 'CSV 振り返り', 'csv', 'text/csv', () => csvReviews(ctx.db)],
+    ['stocks', 'CSV 銘柄', 'csv', 'text/csv', () => csvStocks(ctx.db)],
+    ['stocknotes', 'CSV 銘柄のメモ', 'csv', 'text/csv', () => csvStockNotes(ctx.db)],
   ];
   return h('section', { class: 'card', 'data-section': 'export' },
     h('h2', {}, '書き出し'),
@@ -2523,7 +2589,7 @@ function setAbout() {
 const SET_HELP = [
   ['画面', ['ホーム：今週・来週のイベント、今日の1件、去年の今ごろ', '月：カレンダーと週ごとの一覧。行を押すと詳細を開き、実日付とメモを書く',
     '銘柄：狙っている銘柄の価格帯・株価・メモ。行を押すと詳細を開く',
-    'ルール・格言：追加・編集・削除。きっかけを押すと元の記録を開く', '振り返り：年の総括と月ごとの振り返り', '検索：すべての年の定例・メモ・振り返り・ルールを文字で探す']],
+    'ルール・格言：追加・編集・削除。きっかけを押すと元の記録を開く', '振り返り：年の総括と月ごとの振り返り', '検索：すべての年の定例・メモ・振り返り・ルール・銘柄を文字で探す']],
   ['銘柄', ['狙う価格帯（下限・上限）と今の株価は手で書く（自動では取らない）。株価を書き換えると書いた日が今日になる',
     '距離：価格帯の中はピンクの「価格帯の中」、上なら「あと n%」（その分下がれば価格帯）、下なら「下限より n% 下」',
     '保有中は取得単価からの損益。損切りの目安に達したらピンク、利確の目安に達したらターコイズ',
@@ -2536,7 +2602,7 @@ const SET_HELP = [
     '12月のホームに「来年の日程が未入力 n件」が出る']],
   ['定例の管理', ['定例は削除せず廃止にする。廃止した定例は記録のある年にだけ出る', '月・週を変えると、その定例への記録も一緒に動く']],
   ['入力欄の色', ['白：自分で書く欄', '淡いターコイズ：定例から来た値', '灰：自動で計算した値']],
-  ['書き出し', ['JSON：全データの控え', 'CSV：Excel で見る用（イベント・ルール格言・振り返り）']],
+  ['書き出し', ['JSON：全データの控え', 'CSV：Excel で見る用（イベント・ルール格言・振り返り・銘柄・銘柄のメモ）']],
 ];
 
 function setHelp() {
@@ -3496,6 +3562,51 @@ function stocksAddForm(st) {
       h('button', { type: 'button', class: 'btn', onclick: () => stocksClose(st) }, 'やめる')));
 }
 
+// ---- ほかの画面とのつながり（ホーム・月）----
+// 絞り込みを初めの形に戻す（ホームのタイルから開くとき。タイルの数と一覧の印の数をそろえる）
+function stockResetFilter() {
+  stockFilter.status = 'active';
+  stockFilter.tag = '';
+  stockFilter.q = '';
+}
+
+// 価格帯に入った銘柄の数（ホームのタイル）
+function stockInCount(ctx) {
+  return stocksAlive(ctx).filter(stockIsIn).length;
+}
+
+const STOCK_EV_NAME = { earnings: '決算', rights: '権利付最終日' };
+
+// 期間 [from, to] の銘柄の予定を、イベントの項目と同じ形にする（イベントの並び placeYear には混ぜない）
+// key は s:<銘柄id>:<種類>:<日付>、importance は銘柄の優先度、categoryId は無し（カテゴリで絞ると出ない）
+function stockEventItems(ctx, from, to) {
+  return stockEvents(ctx.db, from, to, ctx.cal()).map(ev => {
+    const p = parseYmd(ev.date);
+    return { key: `s:${ev.stock.id}:${ev.kind}:${ev.date}`, stock: ev.stock, kind: ev.kind, year: p.y, month: p.m, week: weekOfDay(p.d),
+      date: ev.date, dates: [ev.date], dateKind: 'fixed', period: null, template: null, entry: null,
+      title: `${STOCK_EV_NAME[ev.kind]}：${stockLabel(ev.stock)}`, categoryId: null, importance: Number(ev.stock.priority) || 1,
+      impact: '', dateText: '', memo: '' };
+  });
+}
+
+// イベントの項目（月 → 週 → 日付 → 日付なし の並び）に、銘柄の予定を日付の位置で差し込む
+// 同じ日はイベントの後ろ。日付の無いイベントより前
+function stockMergeItems(items, sitems) {
+  const out = items.slice();
+  for (const s of sitems) {
+    let at = out.findIndex(i => !i.stock && (i.month > s.month || (i.month === s.month && (i.week > s.week
+      || (i.week === s.week && (!i.date || i.date > s.date))))));
+    if (at < 0) at = out.length;
+    out.splice(at, 0, s);
+  }
+  return out;
+}
+
+// 銘柄の予定の印（イベントのチップと見分ける小さな折れ線）
+function stockEvIcon() {
+  return icon('stock', 'ico sk-ev-ico');
+}
+
 // ---- ui/view-month.js ----
 // 月ページ（設計書 8.3・8.8・8.9）。#/month/<年>/<月>（詳細は ?d=<itemKey>、臨時の追加は ?add=<週>&date=<日付>）
 // ・?w=<週>（ホームの「メモを書く」）：表示の好みにかかわらず週ごとの一覧で開き、その週へ送る。切り替えを押すと外れる
@@ -3504,6 +3615,9 @@ function stocksAddForm(st) {
 //   時期だけの物はカレンダーの上に帯、日付の無い物はカレンダーの下。日を押すとその日の一覧をカレンダーの下に出す
 // ・週ごとの一覧：PC はエクセルの列の表、スマホはカード。各週に「臨時イベントを追加」
 // ・詳細は PC は一覧の右、スマホは全画面（view-detail.js）。末尾に今月の振り返り
+// ・銘柄の予定（決算・権利付最終日）もカレンダーのマスと週ごとの一覧に重ねる（折れ線の印。カテゴリは「銘柄」、影響・メモは空）。
+//   押すと銘柄の詳細。「他 n件」・★★★の印・重要度の絞り込みは銘柄の優先度で1件として数える。カテゴリで絞ると出ない
+
 
 
 
@@ -3610,7 +3724,8 @@ function monthPass(i) {
 
 function monthDrawBody(st) {
   const box = clear(st.body);
-  const items = monthItems(st.ctx.db, st.y, st.m, st.ctx.cal()).filter(monthPass);
+  const sitems = stockEventItems(st.ctx, ymd(st.y, st.m, 1), ymd(st.y, st.m, daysInMonth(st.y, st.m)));
+  const items = stockMergeItems(monthItems(st.ctx.db, st.y, st.m, st.ctx.cal()), sitems).filter(monthPass);
   box.appendChild(monthMode(st) === 'list' ? monthList(st, items) : monthCalendar(st, items));
   box.appendChild(monthReview(st));
   monthMarkSelected(st);
@@ -3692,9 +3807,16 @@ function monthDateLabel(st, i) {
   return h('span', { class: i.dateKind === 'guess' ? 'dt guess' : 'dt', title: i.dateKind === 'guess' ? '目安の日付' : null }, i.dates.map(fmt).join('・'));
 }
 
-const monthIsAdhoc = i => !i.template;
+const monthIsAdhoc = i => !i.template && !i.stock;
+const monthStockOpen = (st, i) => st.ctx.go(stockHash({ s: i.stock.id }));
 
 function monthRow(st, i, cats) {
+  if (i.stock) {
+    const open = () => monthStockOpen(st, i);
+    return h('tr', { class: `m-row imp${i.importance} stock`, 'data-role': 'item', 'data-key': i.key, tabindex: '0', onclick: open, onkeydown: monthKeys(open) },
+      h('td', { class: 'm-c-date' }, monthDateLabel(st, i)), h('td', {}, '銘柄'), h('td', { class: 'm-c-title' }, stockEvIcon(), i.title),
+      h('td', { class: 'm-c-impact' }), h('td', { class: 'm-c-imp' }, stars(i.importance)), h('td', { class: 'm-c-memo' }));
+  }
   const cat = cats.get(i.categoryId);
   return h('tr', { class: `m-row imp${i.importance}`, 'data-role': 'item', 'data-key': i.key, tabindex: '0',
     onclick: () => monthOpen(st, { d: i.key }), onkeydown: monthKeys(() => monthOpen(st, { d: i.key })) },
@@ -3707,6 +3829,13 @@ function monthRow(st, i, cats) {
 }
 
 function monthCard(st, i, cats) {
+  if (i.stock) {
+    const open = () => monthStockOpen(st, i);
+    return h('div', { class: `m-card imp${i.importance} stock`, 'data-role': 'item', 'data-key': i.key, role: 'button', tabindex: '0', onclick: open, onkeydown: monthKeys(open) },
+      h('div', { class: 'm-card-1' }, monthDateLabel(st, i), h('span', { class: 'm-imp' }, stars(i.importance))),
+      h('div', { class: 'm-card-2' }, stockEvIcon(), i.title),
+      h('div', { class: 'm-card-3' }, h('span', {}, '銘柄')));
+  }
   const cat = cats.get(i.categoryId);
   return h('div', { class: `m-card imp${i.importance}`, 'data-role': 'item', 'data-key': i.key, role: 'button', tabindex: '0',
     onclick: () => monthOpen(st, { d: i.key }), onkeydown: monthKeys(() => monthOpen(st, { d: i.key })) },
@@ -3780,11 +3909,12 @@ function monthCalendar(st, items) {
     grid.appendChild(h('div', { class: cls, 'data-role': 'day', 'data-date': date, role: 'button', tabindex: '0',
       'aria-label': `${fmtMd(date)}${note ? ` ${note}` : ''} イベント${evs.length}件`, onclick: pick, onkeydown: monthKeys(pick) },
       h('div', { class: 'm-dnum' }, h('span', { class: 'n' }, String(d)), pc && note ? h('span', { class: 'hol' }, note) : null),
-      pc ? [evs.slice(0, 3).map(i => h('button', { type: 'button', class: `m-ev imp${i.importance}${i.dateKind === 'guess' ? ' guess' : ''}`,
+      pc ? [evs.slice(0, 3).map(i => h('button', { type: 'button', class: `m-ev imp${i.importance}${i.dateKind === 'guess' ? ' guess' : ''}${i.stock ? ' stock' : ''}`,
         'data-role': 'cal-item', 'data-key': i.key, title: i.title, onclick: e => {
           e.stopPropagation();
-          monthOpen(st, { d: i.key });
-        } }, i.title)),
+          if (i.stock) monthStockOpen(st, i);
+          else monthOpen(st, { d: i.key });
+        } }, i.stock ? stockEvIcon() : null, i.title)),
       evs.length > 3 ? h('span', { class: 'm-more' }, `他 ${evs.length - 3}件`) : null]
         : top3 ? h('span', { class: 'm-mark', 'data-role': 'mark' }, top3 === 1 ? '★' : `★×${top3}`) : null));
   }
@@ -3804,7 +3934,8 @@ function monthCalendar(st, items) {
   return h('div', { class: 'm-calwrap' },
     periods.length ? h('div', { class: 'm-bands', 'data-role': 'bands' }, periods.map(i => monthBand(st, i))) : null,
     grid,
-    h('div', { class: 'legend' }, h('span', {}, h('i', { class: 'lg-guess' }), '目安の日付'), h('span', {}, h('i', { class: 'lg-closed' }), '休業日')),
+    h('div', { class: 'legend' }, h('span', {}, h('i', { class: 'lg-guess' }), '目安の日付'), h('span', {}, h('i', { class: 'lg-closed' }), '休業日'),
+      h('span', {}, stockEvIcon(), '銘柄の予定（決算・権利付最終日）')),
     off.length ? h('div', { class: 'm-undated', 'data-role': 'undated' }, h('span', { class: 'm-undated-cap' }, '日付が決まっていない'),
       off.map(i => h('button', { type: 'button', class: `m-chip imp${i.importance}`, 'data-role': 'undated-item', 'data-key': i.key,
         onclick: () => monthOpen(st, { d: i.key }) }, `${i.dateText ? `${i.dateText} ` : ''}${i.title}`))) : null,
@@ -3835,7 +3966,10 @@ function monthReview(st) {
 // ルール・格言（設計書 8.4）。#/notes/rule|proverb（?add=1 で追加、?edit=<id> で編集、?id=<id> でその1件に印）
 // ・タブでルールと格言を切り替える。一覧は本文・理由（格言は出典）・きっかけのリンク。並びは作った順
 // ・きっかけを押すと、その年・月の詳細を開く。記録が削除印付き・見つからないなら「（削除された記録）」で押せない
+//   銘柄のメモへのきっかけ（{year, stockNoteId}）は「名前（コード）のメモ 12/10」、押すと銘柄の詳細。メモか銘柄が削除済みなら同じく押せない
 // ・追加は「追加」で確定（本文が空なら足さない）。編集は打つたびに保存。削除は確認を挟む
+
+
 
 
 
@@ -3849,12 +3983,20 @@ const NOTES_KIND = {
 const notesSorted = (ctx, kind) => alive(ctx.db.master.notes).filter(n => n.kind === kind).slice()
   .sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
-// きっかけ（{year, entryId}）→ { label, hash }。記録が削除印付き・見つからないなら hash は null
+// きっかけ（{year, entryId} か {year, stockNoteId}）→ { label, hash }。記録が削除印付き・見つからないなら hash は null
 // places：年 → placeYear の結果（同じ描画の中で使い回す）
 function noteLinkInfo(ctx, link, places = new Map()) {
   const gone = { label: '（削除された記録）', hash: null };
   const y = Number(link && link.year);
   const yd = ctx.db.years[y];
+  if (link && link.stockNoteId) {
+    const n = yd && alive(yd.stockNotes).find(x => x.id === link.stockNoteId);
+    const s = n && alive(ctx.db.master.stocks).find(x => x.id === n.stockId);
+    if (!s) return gone;
+    const d = parseYmd(n.date || '');
+    const day = !Number.isFinite(d.d) ? '' : d.y === parseYmd(ctx.today).y ? `${d.m}/${d.d}` : `${d.y}/${d.m}/${d.d}`;
+    return { label: `${stockLabel(s)}のメモ ${day}`.trim(), hash: stockHash({ s: s.id }) };
+  }
   const e = yd && alive(yd.entries).find(x => x.id === link.entryId);
   if (!e) return gone;
   if (!places.has(y)) places.set(y, placeYear(ctx.db, y, ctx.cal()));
@@ -3986,12 +4128,15 @@ function notesAddForm(ctx, kind, K, onClose) {
 // ---- ui/view-home.js ----
 // ホーム（設計書 8.2、見た目はデザイン刷新 §10）。#/home
 // ・見出しは「YYYY年M月 第n週」
-// ・数字のタイル：今週のイベント件数・今週と来週の★★★の件数（押すと今月の月ページ）。
+// ・数字のタイル：今週のイベント件数・今週と来週の★★★の件数（押すと今月の月ページ。どちらも銘柄の予定を含む＝下の一覧の行の数）、
+//   価格帯に入った銘柄の件数（押すと銘柄の一覧。絞り込みを初めの形に戻す）。
 //   12月は来年の公表日程が未入力なら「来年の日程が未入力 n件」のタイル（淡いピンク）を足し、実日付の入力一覧（設定）へ案内する
 // ・今日の1件：ルール・格言（本文が空の物は除く）から日付で決まる1件。「次へ」で送る（開いているあいだだけ）
 // ・今週・来週：重要度の高い順。左に日付のタイル。★★★は強調し、★★以下は「▸ ★★以下 n件」に畳む。行を押すとその月の詳細を開く
+//   銘柄の予定（決算・権利付最終日）も日付の位置に混ぜる。★は銘柄の優先度、押すと銘柄の詳細
 // ・去年の今ごろ：過去の同じ月・週で、メモのある記録を新しい年から（最大5年分）。縦の線と丸の時系列
 // ・「メモを書く」は今週の月ページを、その週の一覧で開く（#/month/<年>/<月>?w=<週>。表示の好みは変えない）
+
 
 
 
@@ -4009,8 +4154,8 @@ function renderHome(ctx, el) {
   const nw = nextWeek(cw);
   const cal = ctx.cal();
   ctx.setTitle(`${cw.year}年${cw.month}月 第${cw.week}週`);
-  const thisItems = weekItems(ctx.db, cw, cal);
-  const nextItems = weekItems(ctx.db, nw, cal);
+  const thisItems = homeWithStocks(ctx, cw, weekItems(ctx.db, cw, cal));
+  const nextItems = homeWithStocks(ctx, nw, weekItems(ctx.db, nw, cal));
   el.appendChild(h('div', { class: 'stack home' },
     homeTiles(ctx, cw, thisItems, nextItems),
     homeDaily(ctx),
@@ -4021,23 +4166,33 @@ function renderHome(ctx, el) {
       h('a', { class: 'btn primary', 'data-role': 'write-memo', href: monthHash(cw.year, cw.month, { w: cw.week }) }, 'メモを書く', icon('arrow')))));
 }
 
+// 週の日付の範囲（第4週は月末まで）
+function homeWeekRange({ year, month, week }) {
+  const start = [1, 8, 15, 22][week - 1];
+  return [ymd(year, month, start), ymd(year, month, week < 4 ? start + 6 : daysInMonth(year, month))];
+}
+
+// その週のイベントに銘柄の予定を日付の位置で混ぜる
+const homeWithStocks = (ctx, wk, items) => stockMergeItems(items, stockEventItems(ctx, ...homeWeekRange(wk)));
+
 // 数字のタイル。未入力の日程は 12月に1件以上あるときだけ（今までの注意のお知らせの代わり）
 function homeTiles(ctx, cw, thisItems, nextItems) {
   const month = monthHash(cw.year, cw.month);
   // 見出しは折り返してよい所で分けて渡す（スマホの狭いタイルで語の途中で折れない）
-  const tile = (role, label, n, href, pink) => h('a', { class: pink ? 'h-tile pink' : 'h-tile', 'data-role': role, href },
+  const tile = (role, label, n, href, pink, onclick) => h('a', { class: pink ? 'h-tile pink' : 'h-tile', 'data-role': role, href, onclick },
     h('span', { class: 'h-tile-k' }, label.map(c => (typeof c === 'string' ? h('span', { class: 'h-k' }, c) : c))),
     h('span', { class: 'h-tile-v' }, String(n), h('small', {}, '件')));
   const top = thisItems.concat(nextItems).filter(i => homeImp(i) >= 3).length;
   const tiles = [
     tile('tile-week', ['今週の', 'イベント'], thisItems.length, month, false),
     tile('tile-top', ['今週・来週の', h('span', { class: 'h-k h-star' }, '★★★')], top, month, false),
+    tile('tile-stocks', ['価格帯に', '入った銘柄'], stockInCount(ctx), stockHash(), false, stockResetFilter),
   ];
   if (cw.month === 12) {
     const n = unscheduledCount(ctx.db, cw.year + 1);
     if (n > 0) tiles.push(tile('unscheduled', ['来年の日程が', '未入力'], n, `#/settings?sec=schedule&year=${cw.year + 1}`, true));
   }
-  return h('div', { class: 'h-tiles' }, tiles);
+  return h('div', { class: tiles.length > 3 ? 'h-tiles n4' : 'h-tiles' }, tiles);
 }
 
 // 今日の1件の文字の大きさ：短い文は大きく、長い文・複数行は段階的に下げる（下限 20px は CSS）
@@ -4101,6 +4256,11 @@ function homeDateTile(i) {
 }
 
 function homeRow(i) {
+  if (i.stock) {
+    return h('a', { class: `h-row imp${i.importance} stock`, 'data-role': 'home-item', 'data-key': i.key, href: stockHash({ s: i.stock.id }) },
+      homeDateTile(i), h('span', { class: 'h-main' }, h('span', { class: 'h-title' }, stockEvIcon(), i.title)),
+      h('span', { class: 'h-imp' }, stars(i.importance)));
+  }
   const many = i.dateKind !== 'period' && i.dates.length > 1 ? i.dates.map(fmtMd).join('・') : '';
   const memo = i.memo.trim() ? 'メモあり' : '';
   return h('a', { class: `h-row imp${i.importance}`, 'data-role': 'home-item', 'data-key': i.key, href: monthHash(i.year, i.month, { d: i.key }) },
@@ -4185,7 +4345,8 @@ function renderReviews(ctx, el, route) {
 // ---- ui/view-search.js ----
 // 検索（設計書 8.6）。#/search
 // ・文字で全文検索（searchAll）。絞り込みは年・重要度・カテゴリ・種類。打つたびに探し直す
-// ・結果を押すと該当する画面を開く：定例・記録・臨時 → 月ページの詳細、振り返り → 振り返りのその欄、ルール・格言 → その1件に印
+// ・結果を押すと該当する画面を開く：定例・記録・臨時 → 月ページの詳細、振り返り → 振り返りのその欄、ルール・格言 → その1件に印、
+//   銘柄・銘柄のメモ → 銘柄の詳細（種類「銘柄」は銘柄とメモの両方）
 // ・問い合わせと絞り込みは開いているあいだだけ覚える（戻ったとき結果が残る）
 
 
@@ -4193,9 +4354,10 @@ function renderReviews(ctx, el, route) {
 
 
 
+
 const findState = { q: '', year: '', imp: '', cat: '', type: '' };
-const FIND_TYPES = [['template', '定例'], ['entry', '年の記録'], ['adhoc', '臨時'], ['review', '振り返り'], ['note', 'ルール・格言']];
-const FIND_TYPE_NAME = Object.fromEntries(FIND_TYPES);
+const FIND_TYPES = [['template', '定例'], ['entry', '年の記録'], ['adhoc', '臨時'], ['review', '振り返り'], ['note', 'ルール・格言'], ['stock', '銘柄']];
+const FIND_TYPE_NAME = { ...Object.fromEntries(FIND_TYPES), stockNote: '銘柄のメモ' };
 
 function renderSearch(ctx, el) {
   ctx.setTitle('検索');
@@ -4242,6 +4404,7 @@ function renderSearch(ctx, el) {
 // 定例の結果は年を持たないので、今年（無ければ記録のある新しい年）の位置で開く
 function findHref(ctx, r, cal, places) {
   if (r.type === 'review') return `#/reviews/${r.year}?m=${r.month}`;
+  if (r.type === 'stock' || r.type === 'stockNote') return stockHash({ s: r.stockId });
   if (r.type === 'note') {
     const n = ctx.db.master.notes.find(x => x.id === r.noteId);
     return `#/notes/${n && n.kind === 'proverb' ? 'proverb' : 'rule'}?id=${encodeURIComponent(r.noteId)}`;
@@ -4262,7 +4425,7 @@ function findHref(ctx, r, cal, places) {
 function findResult(ctx, r, cal, places) {
   let where = '';
   if (r.type === 'template') where = `${r.month}月`;
-  else if (r.type === 'note') where = '';
+  else if (r.type === 'note' || r.type === 'stock') where = '';
   else if (r.type === 'review') where = r.month ? `${r.year}年${r.month}月` : `${r.year}年`;
   else where = `${r.year}年${r.month}月`;
   return h('a', { class: 'card s-item', 'data-role': 'result', 'data-type': r.type, href: findHref(ctx, r, cal, places) },
