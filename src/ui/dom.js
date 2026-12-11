@@ -71,6 +71,7 @@ const UI_ICONS = {
   home: [['path', { d: 'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z' }]],
   month: [['rect', { x: 3, y: 5, width: 18, height: 16, rx: 3 }], ['path', { d: 'M3 10h18M8 3v4M16 3v4' }]],
   stock: [['path', { d: 'M3 17l6-6 4 4 8-8' }], ['path', { d: 'M15 7h6v6' }]],
+  stocks: [['path', { d: 'M3 17l6-6 4 4 8-8' }], ['path', { d: 'M15 7h6v6' }]],   // ナビの「銘柄」（ロゴと同じ右上がりの折れ線）
   notes: [['path', { d: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z' }], ['path', { d: 'M5 17a3 3 0 0 1 3-3h11' }]],
   reviews: [['path', { d: 'M3 12a9 9 0 1 0 3-6.7' }], ['path', { d: 'M3 4v5h5' }]],
   search: [['circle', { cx: 11, cy: 11, r: 7 }], ['path', { d: 'm16.5 16.5 4.5 4.5' }]],

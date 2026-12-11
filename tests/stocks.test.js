@@ -34,6 +34,7 @@ test('parsePrice：全角・カンマ・円を取り除いて読む。小数は1
   assert.equal(parsePrice('２，５００'), 2500);
   assert.equal(parsePrice('2,500円'), 2500);
   assert.equal(parsePrice('2500.5'), 2500.5);
+  assert.equal(parsePrice('2500.'), 2500);   // 小数を打っている途中
   assert.equal(parsePrice('２５００．５'), 2500.5);
   assert.ok(Number.isNaN(parsePrice('2500.55')));
   assert.ok(Number.isNaN(parsePrice('abc')));

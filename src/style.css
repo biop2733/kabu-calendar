@@ -530,3 +530,60 @@ a.btn{ display:inline-flex; align-items:center; gap:6px; text-decoration:none; }
 .s-meta .m-tag{ margin-left:0; }
 .s-title{ font-size:var(--fs-15); font-weight:700; overflow-wrap:anywhere; }
 .s-snip{ font-size:var(--fs-13); color:var(--ink-2); overflow-wrap:anywhere; }
+
+/* ── 銘柄（一覧は PC で表・スマホでカード。帯の中は★★★の行と同じ淡いピンク地＋左のピンクの線）── */
+.stocks{ max-width:1180px; }
+.sk-head{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin-bottom:12px; }
+.sk-head .btns{ margin:0; }
+.sk-filters{ display:flex; flex-wrap:wrap; gap:8px; flex:1 1 260px; min-width:0; }
+.sk-filters .fld{ width:auto; }
+.sk-filters .sk-q{ flex:1 1 140px; min-width:0; }
+.shell.sp .sk-head .seg{ width:100%; }
+.shell.sp .sk-head .seg button{ flex:1 1 0; padding:3px 4px; }
+.shell.sp .sk-filters{ flex-basis:100%; }
+.shell.sp .sk-filters select.fld{ flex:1 1 40%; min-width:0; }
+.sk-tablecard{ padding:6px 8px; }
+.sk-table col.w-code{ width:60px; } .sk-table col.w-pri{ width:58px; } .sk-table col.w-band{ width:122px; }
+.sk-table col.w-price{ width:100px; } .sk-table col.w-dist{ width:128px; }
+.sk-row.in{ background:var(--pk-soft); }
+.sk-row.in td:first-child{ border-left-color:var(--pk); }
+.sk-row.in .sk-name,.sk-card.in .sk-name{ font-weight:700; }
+.sk-card.in{ background:var(--pk-soft); border-left-color:var(--pk); }
+.sk-code{ font-family:var(--mono); font-variant-numeric:tabular-nums; font-weight:700; letter-spacing:.02em; }
+.sk-name-line{ display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; }
+.sk-name{ overflow-wrap:anywhere; }
+.sk-tags{ display:flex; flex-wrap:wrap; gap:3px; margin-top:3px; }
+.sk-tag{ font-size:var(--fs-12); color:var(--ink-2); background:var(--gray-soft); border-radius:var(--pill); padding:0 8px; white-space:nowrap; }
+.sk-st{ font-size:var(--fs-12); font-weight:700; line-height:1.5; border:1px solid transparent; border-radius:var(--pill); padding:0 8px;
+  white-space:nowrap; color:var(--ink-2); background:var(--gray-soft); }
+.sk-st.hold{ color:var(--tq-ink); background:var(--tq-tint); }
+.sk-st.pass{ color:var(--ink-3); background:var(--card); border-color:var(--line-2); }
+.sk-band,.sk-pval{ font-variant-numeric:tabular-nums; white-space:nowrap; }
+td.sk-price .sk-pval,td.sk-price .sk-pdate{ display:block; }
+.sk-pdate{ font-size:var(--fs-12); color:var(--ink-2); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.sk-pdate.old{ color:var(--ink-3); font-weight:400; }
+.sk-zone,.sk-pnl{ display:inline-block; margin:0 4px 2px 0; font-size:var(--fs-13); font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--ink-2); }
+.sk-zone.in,.sk-pnl{ font-size:var(--fs-12); font-weight:700; line-height:1.5; border:1px solid transparent; border-radius:var(--pill); padding:0 8px; }
+.sk-zone.in{ color:var(--pk-ink); background:var(--pk-tint); border-color:var(--pk-line); }
+.sk-pnl{ color:var(--ink); background:var(--gray-soft); }
+.sk-pnl.stop{ color:var(--pk-ink); background:var(--pk-tint); border-color:var(--pk-line); }   /* 損切りに達した：赤ではなくピンクの注意 */
+.sk-pnl.take{ color:var(--tq-ink); background:var(--tq-tint); border-color:var(--tile-bd); }   /* 利確に達した：ターコイズの完了 */
+.sk-card-1{ display:flex; align-items:baseline; gap:8px; }
+.sk-card-1 .sk-name{ flex:1 1 auto; min-width:0; font-size:var(--fs-15); }
+.sk-card-2,.sk-card-3{ display:flex; flex-wrap:wrap; align-items:center; gap:2px 10px; font-size:var(--fs-13); color:var(--ink-2); }
+.sk-card .sk-price{ display:inline-flex; align-items:baseline; gap:6px; color:var(--ink); }
+.sk-card .sk-zone,.sk-card .sk-pnl{ margin-bottom:0; }
+/* 詳細 */
+.sk-ext{ display:flex; flex-wrap:wrap; gap:6px; }
+.sk-ext .btn.small{ font-weight:700; }
+.sk-months{ display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:4px; }
+.sk-months .mbtn{ padding:3px 0; }
+.sk-note-form{ display:flex; flex-direction:column; gap:6px; }
+.sk-note-add{ display:flex; align-items:flex-end; gap:8px; }
+.sk-note-add .fl{ flex:1 1 auto; }
+.sk-note-add .btn{ flex:none; white-space:nowrap; }
+.sk-notes{ display:flex; flex-direction:column; gap:10px; margin-top:6px; }
+.sk-note{ display:flex; flex-direction:column; gap:4px; border-left:3px solid var(--tq-pale); padding:2px 0 2px 10px; }
+.sk-note-head{ display:flex; gap:10px; font-size:var(--fs-12); font-weight:700; color:var(--ink-2); font-variant-numeric:tabular-nums; }
+.sk-note-text{ font-size:var(--fs-13); white-space:pre-wrap; overflow-wrap:anywhere; }
+.sk-note .btns{ margin:0; }

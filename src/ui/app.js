@@ -1,5 +1,5 @@
 // 画面の起動と骨組み（ナビ・保存の状態・場所の切り替え）。build.js の FILES で常に最後に置く
-// 場所はハッシュ：#/home、#/month/<年>/<月>（詳細は ?d=<itemKey>）、#/notes/rule|proverb、#/reviews/<年>、#/search、#/settings
+// 場所はハッシュ：#/home、#/month/<年>/<月>（詳細は ?d=<itemKey>）、#/stocks（詳細は ?s=<id>）、#/notes/rule|proverb、#/reviews/<年>、#/search、#/settings
 // 端末の設定 kc.settings ＝ { mode: 'github'|'local', owner, repo, token }、表示の好み kc.view ＝ 'calendar'|'list'
 // 今日は画面が前面に戻ったときと 60 秒ごとに計算し直し、日付が替わっていたら描き直す（入力中は欄を離れてから）
 // 確認用（URL に ?today=YYYY-MM-DD があるときだけ）：今日をその日付に固定する。window.__kc（sync を読む・時計を進める）と window.__kcTestStore（保存先の差し替え）
@@ -11,6 +11,7 @@ import { createGithubStore, StoreError } from '../store/github.js';
 import { createLocalStore } from '../store/local.js';
 import { renderSettings } from './view-settings.js';
 import { renderMonth, updateMonth } from './view-month.js';
+import { renderStocks, updateStocks } from './view-stocks.js';
 import { renderNotes } from './view-notes.js';
 import { renderHome } from './view-home.js';
 import { renderReviews } from './view-reviews.js';
@@ -38,6 +39,7 @@ let appToday = appReadToday();
 const APP_NAV = [
   { key: 'home', pc: 'ホーム', sp: 'ホーム' },
   { key: 'month', pc: '月', sp: '月' },
+  { key: 'stocks', pc: '銘柄', sp: '銘柄' },
   { key: 'notes', pc: 'ルール・格言', sp: 'ルール' },
   { key: 'reviews', pc: '振り返り', sp: '振返' },
   { key: 'search', pc: '検索', sp: '検索' },
@@ -47,6 +49,7 @@ const APP_NAV = [
 const APP_VIEWS = {
   home: { render: renderHome },
   month: { render: renderMonth, update: updateMonth },
+  stocks: { render: renderStocks, update: updateStocks },
   notes: { render: renderNotes },
   reviews: { render: renderReviews },
   search: { render: renderSearch },
@@ -55,7 +58,7 @@ const APP_VIEWS = {
 
 function appNavHref(key) {
   const { y, m } = parseYmd(appToday);
-  return { home: '#/home', month: `#/month/${y}/${m}`, notes: '#/notes/rule', reviews: `#/reviews/${y}`,
+  return { home: '#/home', month: `#/month/${y}/${m}`, stocks: '#/stocks', notes: '#/notes/rule', reviews: `#/reviews/${y}`,
     search: '#/search', settings: '#/settings' }[key];
 }
 
@@ -78,6 +81,8 @@ function appFixRoute(r) {
       const mm = Number(r.parts[2]);
       return yearOk(r.parts[1]) && Number.isInteger(mm) && mm >= 1 && mm <= 12 && String(mm) === r.parts[2] ? null : `#/month/${y}/${m}`;
     }
+    case 'stocks':
+      return r.parts.length === 1 ? null : '#/stocks';
     case 'notes':
       return r.parts[1] === 'rule' || r.parts[1] === 'proverb' ? null : '#/notes/rule';
     case 'reviews':
@@ -235,7 +240,7 @@ const appCtx = {
   clearToken: appClearToken,
 };
 
-// 骨組み：PC は左のナビ（ロゴ・線画のアイコン付き）、スマホは上のヘッダー（右に設定）と下の浮いたタブ5つ。
+// 骨組み：PC は左のナビ（ロゴ・線画のアイコン付き）、スマホは上のヘッダー（右に設定）と下の浮いたタブ6つ。
 // ヘッダーは見出しの上に今日の日付（描くたびに直す＝日付が替わっても追う）
 function appBuildChrome() {
   const pc = APP_PC_MQ.matches;
@@ -245,6 +250,7 @@ function appBuildChrome() {
   const state = h('span', { class: 'save-state', 'data-role': 'save-state', 'aria-live': 'polite' });
   const alerts = h('div', { class: 'alerts', 'data-role': 'alerts' });
   const main = h('main', { class: 'view' });
+  const settingsNav = APP_NAV.find(n => n.key === 'settings');
   const link = (n, label, withIcon) => h('a', { href: appNavHref(n.key), 'data-nav': n.key }, withIcon ? icon(n.key) : null, label);
   clear(appRoot);
   if (pc) {
@@ -254,9 +260,9 @@ function appBuildChrome() {
       h('div', { class: 'body' }, h('header', { class: 'top' }, head, state), alerts, main)));
   } else {
     appRoot.appendChild(h('div', { class: 'shell sp' },
-      h('header', { class: 'top' }, head, state, link(APP_NAV[5], APP_NAV[5].sp, false)),
+      h('header', { class: 'top' }, head, state, link(settingsNav, settingsNav.sp, false)),
       alerts, main,
-      h('nav', { class: 'tabbar', 'aria-label': '画面' }, APP_NAV.slice(0, 5).map(n => link(n, n.sp, true)))));
+      h('nav', { class: 'tabbar', 'aria-label': '画面' }, APP_NAV.filter(n => n !== settingsNav).map(n => link(n, n.sp, true)))));
   }
   appEls = { day, title, state, alerts, main };
   appAlertKey = '';

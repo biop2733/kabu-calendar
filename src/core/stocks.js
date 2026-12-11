@@ -5,7 +5,7 @@ import { evalDateRule } from './daterule.js';
 import { alive } from './model.js';
 
 const SK_CODE = /^[0-9A-Z]{4}$/;
-const SK_PRICE = /^\d{1,12}(?:\.\d)?$/;   // 小数は1桁まで
+const SK_PRICE = /^\d{1,12}(?:\.\d?)?$/;   // 小数は1桁まで（打っている途中の「2500.」も読む）
 // 権利付最終日＝その月の月末の2営業日前（既存の定例「権利付最終日」と同じ規則）
 const SK_RIGHTS_RULE = { kind: 'rule', rule: { type: 'lastBD', back: 2 }, shift: 'none' };
 const SK_ZONE_RANK = { in: 0, above: 1, below: 2, none: 3 };

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6GE9wB02ctChIImIgnhzWJEtaPYscyuuj31wgSsoEII='; style-src 'unsafe-inline'; connect-src https://api.github.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ECnT48Z4Bq7Dx57vKoXfS0IoHjdbE13xBwAfikpfGwk='; style-src 'unsafe-inline'; connect-src https://api.github.com; img-src data:; base-uri 'none'; form-action 'none'">
 <title>月イベント</title>
 <style>/* ============================================================
    月イベント記録ツールの見た目（案A 改-1 ライト・アクセント／ターコイズ・ピンク基調）
@@ -537,13 +537,70 @@ a.btn{ display:inline-flex; align-items:center; gap:6px; text-decoration:none; }
 .s-meta .m-tag{ margin-left:0; }
 .s-title{ font-size:var(--fs-15); font-weight:700; overflow-wrap:anywhere; }
 .s-snip{ font-size:var(--fs-13); color:var(--ink-2); overflow-wrap:anywhere; }
+
+/* ── 銘柄（一覧は PC で表・スマホでカード。帯の中は★★★の行と同じ淡いピンク地＋左のピンクの線）── */
+.stocks{ max-width:1180px; }
+.sk-head{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin-bottom:12px; }
+.sk-head .btns{ margin:0; }
+.sk-filters{ display:flex; flex-wrap:wrap; gap:8px; flex:1 1 260px; min-width:0; }
+.sk-filters .fld{ width:auto; }
+.sk-filters .sk-q{ flex:1 1 140px; min-width:0; }
+.shell.sp .sk-head .seg{ width:100%; }
+.shell.sp .sk-head .seg button{ flex:1 1 0; padding:3px 4px; }
+.shell.sp .sk-filters{ flex-basis:100%; }
+.shell.sp .sk-filters select.fld{ flex:1 1 40%; min-width:0; }
+.sk-tablecard{ padding:6px 8px; }
+.sk-table col.w-code{ width:60px; } .sk-table col.w-pri{ width:58px; } .sk-table col.w-band{ width:122px; }
+.sk-table col.w-price{ width:100px; } .sk-table col.w-dist{ width:128px; }
+.sk-row.in{ background:var(--pk-soft); }
+.sk-row.in td:first-child{ border-left-color:var(--pk); }
+.sk-row.in .sk-name,.sk-card.in .sk-name{ font-weight:700; }
+.sk-card.in{ background:var(--pk-soft); border-left-color:var(--pk); }
+.sk-code{ font-family:var(--mono); font-variant-numeric:tabular-nums; font-weight:700; letter-spacing:.02em; }
+.sk-name-line{ display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; }
+.sk-name{ overflow-wrap:anywhere; }
+.sk-tags{ display:flex; flex-wrap:wrap; gap:3px; margin-top:3px; }
+.sk-tag{ font-size:var(--fs-12); color:var(--ink-2); background:var(--gray-soft); border-radius:var(--pill); padding:0 8px; white-space:nowrap; }
+.sk-st{ font-size:var(--fs-12); font-weight:700; line-height:1.5; border:1px solid transparent; border-radius:var(--pill); padding:0 8px;
+  white-space:nowrap; color:var(--ink-2); background:var(--gray-soft); }
+.sk-st.hold{ color:var(--tq-ink); background:var(--tq-tint); }
+.sk-st.pass{ color:var(--ink-3); background:var(--card); border-color:var(--line-2); }
+.sk-band,.sk-pval{ font-variant-numeric:tabular-nums; white-space:nowrap; }
+td.sk-price .sk-pval,td.sk-price .sk-pdate{ display:block; }
+.sk-pdate{ font-size:var(--fs-12); color:var(--ink-2); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.sk-pdate.old{ color:var(--ink-3); font-weight:400; }
+.sk-zone,.sk-pnl{ display:inline-block; margin:0 4px 2px 0; font-size:var(--fs-13); font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--ink-2); }
+.sk-zone.in,.sk-pnl{ font-size:var(--fs-12); font-weight:700; line-height:1.5; border:1px solid transparent; border-radius:var(--pill); padding:0 8px; }
+.sk-zone.in{ color:var(--pk-ink); background:var(--pk-tint); border-color:var(--pk-line); }
+.sk-pnl{ color:var(--ink); background:var(--gray-soft); }
+.sk-pnl.stop{ color:var(--pk-ink); background:var(--pk-tint); border-color:var(--pk-line); }   /* 損切りに達した：赤ではなくピンクの注意 */
+.sk-pnl.take{ color:var(--tq-ink); background:var(--tq-tint); border-color:var(--tile-bd); }   /* 利確に達した：ターコイズの完了 */
+.sk-card-1{ display:flex; align-items:baseline; gap:8px; }
+.sk-card-1 .sk-name{ flex:1 1 auto; min-width:0; font-size:var(--fs-15); }
+.sk-card-2,.sk-card-3{ display:flex; flex-wrap:wrap; align-items:center; gap:2px 10px; font-size:var(--fs-13); color:var(--ink-2); }
+.sk-card .sk-price{ display:inline-flex; align-items:baseline; gap:6px; color:var(--ink); }
+.sk-card .sk-zone,.sk-card .sk-pnl{ margin-bottom:0; }
+/* 詳細 */
+.sk-ext{ display:flex; flex-wrap:wrap; gap:6px; }
+.sk-ext .btn.small{ font-weight:700; }
+.sk-months{ display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:4px; }
+.sk-months .mbtn{ padding:3px 0; }
+.sk-note-form{ display:flex; flex-direction:column; gap:6px; }
+.sk-note-add{ display:flex; align-items:flex-end; gap:8px; }
+.sk-note-add .fl{ flex:1 1 auto; }
+.sk-note-add .btn{ flex:none; white-space:nowrap; }
+.sk-notes{ display:flex; flex-direction:column; gap:10px; margin-top:6px; }
+.sk-note{ display:flex; flex-direction:column; gap:4px; border-left:3px solid var(--tq-pale); padding:2px 0 2px 10px; }
+.sk-note-head{ display:flex; gap:10px; font-size:var(--fs-12); font-weight:700; color:var(--ink-2); font-variant-numeric:tabular-nums; }
+.sk-note-text{ font-size:var(--fs-13); white-space:pre-wrap; overflow-wrap:anywhere; }
+.sk-note .btns{ margin:0; }
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script>(() => {
 'use strict';
-const APP_VERSION = "2026-12-11 18:29";
+const APP_VERSION = "2026-12-11 18:34";
 // ---- core/util.js ----
 // 日付の土台。日付は 'YYYY-MM-DD' の文字列、計算は Date.UTC で行う（端末の時差に左右されない）
 
@@ -1000,7 +1057,7 @@ function unscheduledCount(db, year) {
 
 
 const SK_CODE = /^[0-9A-Z]{4}$/;
-const SK_PRICE = /^\d{1,12}(?:\.\d)?$/;   // 小数は1桁まで
+const SK_PRICE = /^\d{1,12}(?:\.\d?)?$/;   // 小数は1桁まで（打っている途中の「2500.」も読む）
 // 権利付最終日＝その月の月末の2営業日前（既存の定例「権利付最終日」と同じ規則）
 const SK_RIGHTS_RULE = { kind: 'rule', rule: { type: 'lastBD', back: 2 }, shift: 'none' };
 const SK_ZONE_RANK = { in: 0, above: 1, below: 2, none: 3 };
@@ -1907,6 +1964,7 @@ const UI_ICONS = {
   home: [['path', { d: 'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z' }]],
   month: [['rect', { x: 3, y: 5, width: 18, height: 16, rx: 3 }], ['path', { d: 'M3 10h18M8 3v4M16 3v4' }]],
   stock: [['path', { d: 'M3 17l6-6 4 4 8-8' }], ['path', { d: 'M15 7h6v6' }]],
+  stocks: [['path', { d: 'M3 17l6-6 4 4 8-8' }], ['path', { d: 'M15 7h6v6' }]],   // ナビの「銘柄」（ロゴと同じ右上がりの折れ線）
   notes: [['path', { d: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z' }], ['path', { d: 'M5 17a3 3 0 0 1 3-3h11' }]],
   reviews: [['path', { d: 'M3 12a9 9 0 1 0 3-6.7' }], ['path', { d: 'M3 4v5h5' }]],
   search: [['circle', { cx: 11, cy: 11, r: 7 }], ['path', { d: 'm16.5 16.5 4.5 4.5' }]],
@@ -2464,7 +2522,14 @@ function setAbout() {
 
 const SET_HELP = [
   ['画面', ['ホーム：今週・来週のイベント、今日の1件、去年の今ごろ', '月：カレンダーと週ごとの一覧。行を押すと詳細を開き、実日付とメモを書く',
+    '銘柄：狙っている銘柄の価格帯・株価・メモ。行を押すと詳細を開く',
     'ルール・格言：追加・編集・削除。きっかけを押すと元の記録を開く', '振り返り：年の総括と月ごとの振り返り', '検索：すべての年の定例・メモ・振り返り・ルールを文字で探す']],
+  ['銘柄', ['狙う価格帯（下限・上限）と今の株価は手で書く（自動では取らない）。株価を書き換えると書いた日が今日になる',
+    '距離：価格帯の中はピンクの「価格帯の中」、上なら「あと n%」（その分下がれば価格帯）、下なら「下限より n% 下」',
+    '保有中は取得単価からの損益。損切りの目安に達したらピンク、利確の目安に達したらターコイズ',
+    '株価を書いてから7日より古いと、日付の代わりに「n日前」を薄い文字で出す',
+    '次の決算発表日と権利付最終日（権利確定月の月末の2営業日前）がホームと月のカレンダーに出る（見送りは出さない）',
+    'メモに株価を書くと、銘柄の今の株価と日付も書き換える（そのメモの日付が新しいときだけ）']],
   ['保存', ['入力が止まって1.5秒後、または欄を離れたときに保存', '保存できないときは上に「未保存 n件」。回線が戻るか、鍵を入れ直して再試行',
     '別の端末と同時に書いた分は統合し、「別の端末の内容と統合した」を出す']],
   ['新しい年の準備', ['規則で決まるイベントの日付は自動で出る', '公表日程（FOMC・日銀会合など）は毎年12月に「実日付の入力一覧」で来年分を入れる',
@@ -2826,6 +2891,609 @@ function renderAdhocForm(ctx, { year, month, week: weekIn, date: date0, onDone, 
 function week0Of(w) {
   const n = Number(w);
   return n >= 1 && n <= 4 ? n : 1;
+}
+
+// ---- ui/view-stocks.js ----
+// 銘柄（銘柄管理の設計 §5）。#/stocks（詳細は ?s=<id>、追加は ?add=1）
+// ・一覧：状態の切り替え（見張り中＝監視中と保有中／保有中／見送り／すべて）・タグ・文字で絞る。PC は表、スマホはカード
+//   並びは sortStocks（帯の中 → 距離の近い順 → 優先度 → コード）。帯の中の銘柄は★★★の行と同じ淡いピンク地＋左のピンクの線
+// ・詳細：PC は一覧の右、スマホは全画面。各欄は打つたびに保存（欄を離れたらすぐ保存を試みる）。計算した値はグレーの欄
+// ・メモ：追加すると years/<今日の年>.json の stockNotes に入る。株価を書いたら銘柄の株価・日付も書き換える（その日付が新しいときだけ）
+// ・削除は deleted: true（メモは残すが、どの画面にも出さない）
+
+
+
+
+
+const STOCK_STATUS = [['watch', '監視中'], ['hold', '保有中'], ['pass', '見送り']];
+const STOCK_STATUS_NAME = Object.fromEntries(STOCK_STATUS);
+const STOCK_FILTERS = [['active', '見張り中'], ['hold', '保有中'], ['pass', '見送り'], ['all', 'すべて']];
+const STOCK_OLD_DAYS = 7;   // これより古い株価は日付を薄い文字で「n日前」
+
+// 絞り込みは開いているあいだだけ覚える（端末には残さない）
+const stockFilter = { status: 'active', tag: '', q: '' };
+let stockState = null;
+let stockPushed = false;    // 詳細・追加をこの画面から開いた（閉じるときは履歴を1つ戻す）
+let stockEditNote = '';     // 編集中のメモの id
+
+function stockHash(p = {}) {
+  const q = new URLSearchParams();
+  if (p.s) q.set('s', p.s);
+  if (p.add) q.set('add', '1');
+  const s = q.toString();
+  return `#/stocks${s ? `?${s}` : ''}`;
+}
+
+// 価格帯に入っている（見送りを除く）。ホームのタイルの数と一覧の印はこれでそろえる
+function stockIsIn(s) {
+  return s.status !== 'pass' && stockZone(s).kind === 'in';
+}
+
+const stocksAlive = ctx => alive(ctx.db.master.stocks);
+const stocksFind = (ctx, id) => stocksAlive(ctx).find(s => s.id === id) || null;
+
+function renderStocks(ctx, el, route) {
+  ctx.setTitle('銘柄');
+  const open = !!(route.params.get('s') || route.params.get('add'));
+  if (!open) stockPushed = false;
+  const st = { ctx, el, route };
+  stockState = st;
+  st.list = h('div', { class: 'sk-list', 'data-role': 'stock-list' });
+  st.side = h('div', { class: 'm-side' });
+  st.head = h('div', { class: 'sk-head', 'data-role': 'stock-head' });
+  st.lay = h('div', { class: 'm-lay' }, h('div', { class: 'm-body' }, st.head, st.list), st.side);
+  el.appendChild(h('div', { class: 'stocks' }, st.lay));
+  stocksDrawHead(st);
+  stocksDrawList(st);
+  stocksDrawSide(st);
+}
+
+// ?s= などが替わっただけなら、詳細だけを差し替える
+function updateStocks(ctx, el, route) {
+  const st = stockState;
+  if (!st || st.el !== el) return false;
+  st.route = route;
+  if (!route.params.get('s') && !route.params.get('add')) stockPushed = false;
+  stocksDrawSide(st);
+  stocksMarkSelected(st);
+  return true;
+}
+
+function stocksOpen(st, params) {
+  const open = !!(st.route.params.get('s') || st.route.params.get('add'));
+  if (!open) stockPushed = true;
+  st.ctx.go(stockHash(params), { replace: open });
+}
+
+function stocksClose(st) {
+  if (stockPushed) {
+    stockPushed = false;
+    history.back();
+  } else {
+    st.ctx.go(stockHash(), { replace: true });
+  }
+}
+
+function stocksMarkSelected(st) {
+  const id = st.route.params.get('s');
+  for (const el of st.list.querySelectorAll('[data-role="stock"]')) el.classList.toggle('sel', !!id && el.dataset.id === id);
+}
+
+// ---- 一覧 ----
+const stocksTags = ctx => [...new Set(stocksAlive(ctx).flatMap(s => (Array.isArray(s.tags) ? s.tags : [])))].sort();
+const stocksNorm = s => String(s ?? '').normalize('NFKC').toLowerCase();
+
+function stocksPass(s) {
+  const f = stockFilter;
+  if (f.status === 'active' && s.status !== 'watch' && s.status !== 'hold') return false;
+  if ((f.status === 'hold' || f.status === 'pass') && s.status !== f.status) return false;
+  if (f.tag && !(Array.isArray(s.tags) && s.tags.includes(f.tag))) return false;
+  const q = stocksNorm(f.q).trim();
+  return !q || stocksNorm(`${s.code} ${s.name}`).includes(q);
+}
+
+function stocksDrawHead(st) {
+  const { ctx } = st;
+  const box = clear(st.head);
+  const add = h('button', { type: 'button', class: 'btn primary', 'data-role': 'stock-add', onclick: () => stocksOpen(st, { add: 1 }) }, '銘柄を追加');
+  if (!stocksAlive(ctx).length) {   // 0件のときは「銘柄を追加」だけ
+    box.appendChild(h('div', { class: 'btns' }, add));
+    return;
+  }
+  const seg = h('div', { class: 'seg', 'data-role': 'stock-filter-status', role: 'group', 'aria-label': '状態' },
+    STOCK_FILTERS.map(([v, label]) => h('button', { type: 'button', 'data-value': v, 'aria-pressed': String(stockFilter.status === v), onclick: () => {
+      stockFilter.status = v;
+      for (const b of seg.children) b.setAttribute('aria-pressed', String(b.dataset.value === v));
+      stocksDrawList(st);
+    } }, label)));
+  st.tagSel = h('select', { class: 'fld', 'data-role': 'stock-filter-tag', 'aria-label': 'タグ', onchange: e => {
+    stockFilter.tag = e.target.value;
+    stocksDrawList(st);
+  } });
+  const q = h('input', { class: 'fld sk-q', type: 'search', 'data-role': 'stock-filter-q', 'aria-label': 'コード・名前で絞る',
+    placeholder: 'コード・名前', autocomplete: 'off', value: stockFilter.q });
+  q.addEventListener('input', () => {
+    stockFilter.q = q.value;
+    stocksDrawList(st);
+  });
+  box.append(seg, h('div', { class: 'sk-filters' }, st.tagSel, q), add);
+}
+
+// タグの選択肢は描き直すたびに作り直す（詳細でタグを足したとき）
+function stocksFillTags(st) {
+  const sel = st.tagSel;
+  if (!sel) return;
+  const tags = stocksTags(st.ctx);
+  if (stockFilter.tag && !tags.includes(stockFilter.tag)) stockFilter.tag = '';
+  clear(sel);
+  sel.appendChild(h('option', { value: '' }, 'すべてのタグ'));
+  for (const t of tags) sel.appendChild(h('option', { value: t }, t));
+  sel.value = stockFilter.tag;
+}
+
+function stocksDrawList(st) {
+  const { ctx } = st;
+  const box = clear(st.list);
+  const all = stocksAlive(ctx);
+  if (!all.length) {
+    if (st.head.querySelector('[data-role="stock-filter-status"]')) stocksDrawHead(st);
+    return;
+  }
+  if (!st.head.querySelector('[data-role="stock-filter-status"]')) stocksDrawHead(st);
+  stocksFillTags(st);
+  const list = sortStocks(all.filter(stocksPass), ctx.today);
+  if (!list.length) {
+    box.appendChild(h('div', { class: 'card hint', 'data-role': 'stock-none' }, '当てはまる銘柄なし'));
+    return;
+  }
+  if (ctx.isPc()) {
+    box.appendChild(h('div', { class: 'card sk-tablecard' }, h('table', { class: 'm-table sk-table' },
+      h('colgroup', {}, h('col', { class: 'w-code' }), h('col'), h('col', { class: 'w-pri' }), h('col', { class: 'w-band' }), h('col', { class: 'w-price' }), h('col', { class: 'w-dist' })),
+      h('thead', {}, h('tr', {}, ['コード', '銘柄', '優先度', '狙う価格帯', '株価', '距離・損益'].map(t => h('th', {}, t)))),
+      h('tbody', {}, list.map(s => stocksRow(st, s))))));
+  } else {
+    box.appendChild(h('div', { class: 'm-cards' }, list.map(s => stocksCard(st, s))));
+  }
+  stocksMarkSelected(st);
+}
+
+// Enter・スペースで押せるようにする
+const stocksKeys = fn => e => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    fn();
+  }
+};
+
+function stockBandText(s) {
+  const lo = fmtNum(s.rangeLow);
+  const hi = fmtNum(s.rangeHigh);
+  if (lo && hi) return `${lo}〜${hi}円`;
+  if (lo) return `${lo}円〜`;
+  if (hi) return `〜${hi}円`;
+  return '';
+}
+
+// 株価を書いた日：7日以内は「12/10」、それより古いと薄い文字で「8日前」
+function stocksPriceDate(ctx, s) {
+  if (!s.priceDate) return null;
+  const age = priceAge(s, ctx.today);
+  if (age !== null && age > STOCK_OLD_DAYS) return h('span', { class: 'sk-pdate old', 'data-role': 'price-date' }, `${age}日前`);
+  return h('span', { class: 'sk-pdate', 'data-role': 'price-date' }, fmtMd(s.priceDate).replace(/\(.\)$/, ''));
+}
+
+// 距離・損益の文字。保有中で取得単価があれば損益（損切りはピンクの注意、利確はターコイズの完了の色）
+function stockDistance(s) {
+  const z = stockZone(s);
+  const out = [];
+  const hs = s.status === 'hold' ? holdState(s) : null;
+  if (hs && hs.pnlPct !== null) {
+    const sign = hs.pnlPct > 0 && fmtPct(hs.pnlPct) !== '0.0%' ? '+' : '';
+    const hit = hs.hit === 'stop' ? '・損切り' : hs.hit === 'take' ? '・利確' : '';
+    out.push(h('span', { class: `sk-pnl${hs.hit ? ` ${hs.hit}` : ''}`, 'data-role': 'pnl' }, `${sign}${fmtPct(hs.pnlPct)}${hit}`));
+  }
+  if (z.kind === 'in' && s.status !== 'pass') out.push(h('span', { class: 'sk-zone in', 'data-role': 'zone' }, '価格帯の中'));
+  else if (!out.length && z.kind === 'above') out.push(h('span', { class: 'sk-zone', 'data-role': 'zone' }, `あと ${fmtPct(z.pct)}`));
+  else if (!out.length && z.kind === 'below') out.push(h('span', { class: 'sk-zone', 'data-role': 'zone' }, `下限より ${fmtPct(z.pct)} 下`));
+  return out;
+}
+
+const stocksStatusPill = s => h('span', { class: `sk-st ${s.status}`, 'data-role': 'status' }, STOCK_STATUS_NAME[s.status] || s.status);
+const stocksTagPills = s => (Array.isArray(s.tags) ? s.tags : []).map(t => h('span', { class: 'sk-tag' }, t));
+
+function stocksRowAttrs(st, s) {
+  const open = () => stocksOpen(st, { s: s.id });
+  return { 'data-role': 'stock', 'data-id': s.id, 'data-zone': stockIsIn(s) ? 'in' : stockZone(s).kind, tabindex: '0', onclick: open, onkeydown: stocksKeys(open) };
+}
+
+function stocksRow(st, s) {
+  const tags = stocksTagPills(s);
+  return h('tr', { class: `m-row sk-row${stockIsIn(s) ? ' in' : ''}`, ...stocksRowAttrs(st, s) },
+    h('td', { class: 'sk-code' }, s.code),
+    h('td', {}, h('div', { class: 'sk-name-line' }, h('span', { class: 'sk-name' }, s.name), stocksStatusPill(s)),
+      tags.length ? h('div', { class: 'sk-tags' }, tags) : null),
+    h('td', { class: 'm-c-imp' }, stars(s.priority)),
+    h('td', { class: 'sk-band' }, stockBandText(s)),
+    h('td', { class: 'sk-price' }, s.price != null ? h('span', { class: 'sk-pval' }, fmtYen(s.price)) : null, stocksPriceDate(st.ctx, s)),
+    h('td', { class: 'sk-dist', 'data-role': 'dist' }, stockDistance(s)));
+}
+
+function stocksCard(st, s) {
+  const tags = stocksTagPills(s);
+  const band = stockBandText(s);
+  const dist = stockDistance(s);
+  return h('div', { class: `m-card sk-card${stockIsIn(s) ? ' in' : ''}`, role: 'button', ...stocksRowAttrs(st, s) },
+    h('div', { class: 'sk-card-1' }, h('span', { class: 'sk-code' }, s.code), h('span', { class: 'sk-name' }, s.name), h('span', { class: 'm-imp' }, stars(s.priority))),
+    h('div', { class: 'sk-card-2' }, stocksStatusPill(s), band ? h('span', { class: 'sk-band' }, band) : null,
+      s.price != null ? h('span', { class: 'sk-price' }, h('span', { class: 'sk-pval' }, fmtYen(s.price)), stocksPriceDate(st.ctx, s)) : null),
+    dist.length || tags.length ? h('div', { class: 'sk-card-3' }, dist.length ? h('span', { class: 'sk-dist', 'data-role': 'dist' }, dist) : null, tags) : null);
+}
+
+// ---- 詳細・追加 ----
+function stocksDrawSide(st) {
+  const box = clear(st.side);
+  const p = st.route.params;
+  const id = p.get('s');
+  const add = p.get('add');
+  st.lay.classList.toggle('has-side', !!(id || add));
+  if (add) {
+    box.appendChild(stocksAddForm(st));
+    return;
+  }
+  if (!id) return;
+  const s = stocksFind(st.ctx, id);
+  if (!s) {
+    box.appendChild(h('div', { class: 'd-panel', 'data-role': 'stock-detail' },
+      h('div', { class: 'd-head' }, h('button', { type: 'button', class: 'btn small', 'data-role': 'back', onclick: () => stocksClose(st) },
+        st.ctx.isPc() ? '閉じる' : '戻る'), h('h2', {}, '見つからない'))));
+    return;
+  }
+  box.appendChild(stocksDetail(st, s));
+}
+
+// 打った文字をデータの値に読み替えて保存する欄。読み替えた値がデータと同じあいだは打った文字のまま出す
+// （「２，５００」を打っている最中に「2500」へ書き換えない）。読めない文字はエラーの色で残し、保存しない。
+// データが外から変わったら（読み直し・統合）データの値を出す。resync() は自分で値を書き換えたときに欄をそろえる
+function stocksParsed(el, { read, parse, format, save, hint }) {
+  let draft = null;
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const bad = on => {
+    el.classList.toggle('err', on);
+    if (hint) {
+      hint.className = on ? 'hint err' : 'hint';
+      hint.textContent = on ? '数で書く（例 2,500。小数は1桁まで）' : '';
+    }
+  };
+  bindValue(el, () => {
+    const v = read();
+    if (draft && same(draft.value, v)) return draft.text;
+    if (draft) bad(false);
+    draft = null;
+    return format(v);
+  });
+  el.addEventListener('input', () => {
+    const v = parse(el.value);
+    if (typeof v === 'number' && Number.isNaN(v)) {
+      bad(true);
+      draft = { text: el.value, value: read() };
+      return;
+    }
+    bad(false);
+    draft = { text: el.value, value: v };
+    if (!same(v, read())) save(v);
+  });
+  el.addEventListener('change', () => {
+    if (el.classList.contains('err')) return;
+    draft = null;
+    el.value = format(read());
+  });
+  return {
+    el,
+    resync() {
+      draft = null;
+      bad(false);
+      el.value = format(read());
+    },
+  };
+}
+
+const stocksPriceEl = name => h('input', { class: 'fld num', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'data-field': name });
+// タグの入力：空白・読点・カンマで区切る（全角は半角にそろえる）
+const stockTagsOf = text => [...new Set(String(text ?? '').normalize('NFKC').split(/[\s、,]+/).map(t => t.trim()).filter(Boolean))];
+
+function stocksHead(ctx, title, onClose, extra) {
+  return h('div', { class: 'd-head' },
+    h('button', { type: 'button', class: 'btn small', 'data-role': 'back', onclick: onClose }, ctx.isPc() ? '閉じる' : '戻る'),
+    h('h2', {}, title), extra || null);
+}
+
+function stocksDetail(st, s0) {
+  const { ctx } = st;
+  const id = s0.id;
+  const cur = () => (ctx.db.master.stocks || []).find(x => x.id === id) || s0;
+  const label = () => `銘柄 ${cur().code} を更新`;
+  const save = patch => {
+    ctx.edit('master.json', 'stocks', { ...uiClone(cur()), ...patch }, label());
+    syncAuto();
+    stocksDrawList(st);
+  };
+  const flush = () => ctx.sync.flush();
+
+  // 状態・優先度（押し込み式）
+  const status = h('div', { class: 'seg', 'data-field': 'status', role: 'group', 'aria-label': '状態' },
+    STOCK_STATUS.map(([v, l]) => h('button', { type: 'button', 'data-value': v, 'aria-pressed': String(cur().status === v), onclick: () => {
+      for (const b of status.children) b.setAttribute('aria-pressed', String(b.dataset.value === v));
+      save({ status: v });
+      flush();
+    } }, l)));
+  const priority = h('div', { class: 'imp-btns', 'data-field': 'priority', role: 'group', 'aria-label': '優先度' },
+    [1, 2, 3].map(n => h('button', { type: 'button', 'data-value': n, 'aria-pressed': String(Number(cur().priority) === n), onclick: () => {
+      for (const b of priority.children) b.setAttribute('aria-pressed', String(b.dataset.value === String(n)));
+      save({ priority: n });
+      flush();
+    } }, stars(n))));
+
+  // 価格の欄（自分で書く欄）。読めない文字はエラーの色で保存しない
+  const priceField = (name, label, extra = {}) => {
+    const hint = h('span', { class: 'hint' });
+    const f = stocksParsed(stocksPriceEl(name), { read: () => cur()[name] ?? null, parse: parsePrice, format: fmtNum, hint,
+      save: v => save({ [name]: v, ...(typeof extra === 'function' ? extra(v) : {}) }) });
+    f.el.addEventListener('change', flush);
+    f.wrap = field(label, f.el, hint);
+    return f;
+  };
+  const low = priceField('rangeLow', '狙う価格帯の下限（円）');
+  const high = priceField('rangeHigh', '狙う価格帯の上限（円）');
+  const stop = priceField('stopLoss', '損切りの目安（円）');
+  const take = priceField('takeProfit', '利確の目安（円）');
+  const cost = priceField('costPrice', '取得単価（円）');
+  const price = priceField('price', '今の株価（円）', v => ({ priceDate: v === null ? '' : ctx.today }));
+
+  // 計算した値（グレー）
+  const pdate = h('div', { class: 'fld auto', 'data-ref': 'priceDate' });
+  const dist = h('div', { class: 'fld auto', 'data-ref': 'distance' });
+  const costWrap = h('div', { class: 'sk-cost' }, cost.wrap);
+  function syncAuto() {
+    const s = cur();
+    const age = priceAge(s, ctx.today);
+    pdate.textContent = s.priceDate ? `${s.priceDate.replaceAll('-', '/')}${age !== null && age > 0 ? `（${age}日前）` : ''}` : '';
+    clear(dist).append(...stockDistance(s));
+    costWrap.hidden = s.status !== 'hold';
+  }
+
+  const reason = bindValue(h('textarea', { class: 'fld', 'data-field': 'reason', rows: 4 }), () => cur().reason || '');
+  reason.addEventListener('input', () => save({ reason: reason.value }));
+  reason.addEventListener('change', flush);
+  const tags = stocksParsed(h('input', { class: 'fld', type: 'text', 'data-field': 'tags', autocomplete: 'off' }), {
+    read: () => (Array.isArray(cur().tags) ? cur().tags : []), parse: stockTagsOf, format: v => v.join(' '), save: v => save({ tags: v }) });
+  tags.el.addEventListener('change', flush);
+
+  // 予定：決算発表日・権利確定月（押し込み式。複数選べる）
+  const earn = bindValue(h('input', { class: 'fld', type: 'date', 'data-field': 'earningsDate' }), () => cur().earningsDate || '');
+  earn.addEventListener('change', () => {
+    save({ earningsDate: /^\d{4}-\d{2}-\d{2}$/.test(earn.value) ? earn.value : '' });
+    flush();
+  });
+  const months = h('div', { class: 'sk-months', 'data-field': 'rightsMonths', role: 'group', 'aria-label': '権利確定月' },
+    Array.from({ length: 12 }, (_, i) => i + 1).map(m => h('button', { type: 'button', class: 'mbtn', 'data-month': m,
+      'aria-pressed': String((cur().rightsMonths || []).includes(m)), onclick: e => {
+        const now = new Set(cur().rightsMonths || []);
+        if (now.has(m)) now.delete(m);
+        else now.add(m);
+        e.currentTarget.setAttribute('aria-pressed', String(now.has(m)));
+        save({ rightsMonths: [...now].sort((a, b) => a - b) });
+        flush();
+      } }, `${m}月`)));
+
+  const notes = h('div', { class: 'sk-notes', 'data-role': 'snotes' });
+  const drawNotes = () => stocksDrawNotes(st, id, notes, drawNotes);
+
+  const del = h('button', { type: 'button', class: 'btn del', 'data-role': 'stock-delete', onclick: () => {
+    if (!window.confirm('この銘柄を削除する？（メモは残すが、どの画面にも出さない）')) return;
+    ctx.edit('master.json', 'stocks', { ...uiClone(cur()), deleted: true }, `銘柄 ${cur().code} を削除`);
+    flush();
+    stocksDrawList(st);
+    stocksClose(st);
+  } }, 'この銘柄を削除');
+
+  const code = encodeURIComponent(s0.code);
+  const ext = h('div', { class: 'sk-ext' },
+    h('a', { class: 'btn small', 'data-role': 'ext-link', href: `https://kabutan.jp/stock/?code=${code}`, target: '_blank', rel: 'noopener noreferrer' }, '株探'),
+    h('a', { class: 'btn small', 'data-role': 'ext-link', href: `https://finance.yahoo.co.jp/quote/${code}.T`, target: '_blank', rel: 'noopener noreferrer' }, 'Yahoo!ファイナンス'));
+
+  const panel = h('div', { class: 'd-panel sk-detail', 'data-role': 'stock-detail', 'data-id': id },
+    stocksHead(ctx, h('span', {}, h('span', { class: 'sk-code' }, s0.code), ' ', s0.name), () => stocksClose(st)),
+    ext,
+    h('section', { class: 'd-sec' },
+      h('div', { class: 'fl' }, h('span', { class: 'fl-cap' }, '状態'), status),
+      h('div', { class: 'fl' }, h('span', { class: 'fl-cap' }, '優先度'), priority)),
+    h('section', { class: 'd-sec' },
+      h('h3', {}, '価格'),
+      h('div', { class: 'd-grid' }, low.wrap, high.wrap, stop.wrap, take.wrap),
+      costWrap,
+      h('div', { class: 'd-grid' }, price.wrap, field('株価を書いた日', pdate)),
+      field('距離・損益', dist)),
+    h('section', { class: 'd-sec' },
+      field('狙う理由', reason),
+      field('タグ（空白・読点・カンマで区切る）', tags.el)),
+    h('section', { class: 'd-sec' },
+      h('h3', {}, '予定'),
+      field('次の決算発表日', earn),
+      h('div', { class: 'fl' }, h('span', { class: 'fl-cap' }, '権利確定月（月末の2営業日前が権利付最終日）'), months)),
+    h('section', { class: 'd-sec' },
+      h('h3', {}, 'メモ'),
+      stocksNoteForm(st, id, cur, { price, syncAuto, drawNotes }),
+      notes),
+    h('div', { class: 'btns' }, del));
+  syncAuto();
+  drawNotes();
+  return panel;
+}
+
+// メモの追加。本文は必須、株価は任意（読めなければエラーの色で足さない）
+function stocksNoteForm(st, id, cur, { price, syncAuto, drawNotes }) {
+  const { ctx } = st;
+  const text = h('textarea', { class: 'fld', 'data-field': 'snote-text', rows: 3, 'aria-label': 'メモの本文' });
+  const textHint = h('span', { class: 'hint' });
+  const pIn = stocksPriceEl('snote-price');
+  const pHint = h('span', { class: 'hint' });
+  const pBad = () => {
+    const v = parsePrice(pIn.value);
+    const bad = typeof v === 'number' && Number.isNaN(v);
+    pIn.classList.toggle('err', bad);
+    pHint.className = bad ? 'hint err' : 'hint';
+    pHint.textContent = bad ? '数で書く（例 2,500。小数は1桁まで）' : '';
+    return bad;
+  };
+  pIn.addEventListener('input', pBad);
+  text.addEventListener('input', () => {
+    text.classList.remove('req');
+    textHint.className = 'hint';
+    textHint.textContent = '';
+  });
+  const add = () => {
+    if (!text.value.trim()) {
+      text.classList.add('req');
+      textHint.className = 'hint req';
+      textHint.textContent = '本文を入れる';
+      text.focus();
+      return;
+    }
+    if (pBad()) return;
+    const p = parsePrice(pIn.value);
+    const y = parseYmd(ctx.today).y;
+    const s = cur();
+    const note = { id: newId('sn'), stockId: id, date: ctx.today, text: text.value, price: p, createdAt: new Date().toISOString(), deleted: false };
+    ctx.edit(`years/${y}.json`, 'stockNotes', note, `銘柄 ${s.code} のメモを追加`);
+    // 株価を書いたメモが銘柄の株価より新しければ、銘柄の株価・日付も書き換える
+    if (p !== null && (!s.priceDate || note.date >= s.priceDate)) {
+      ctx.edit('master.json', 'stocks', { ...uiClone(s), price: p, priceDate: note.date }, `銘柄 ${s.code} を更新`);
+      price.resync();   // 自分で変えた値なので、別の端末の変更として知らせない
+    }
+    ctx.sync.flush();
+    text.value = '';
+    pIn.value = '';
+    syncAuto();
+    drawNotes();
+    stocksDrawList(st);
+  };
+  return h('div', { class: 'sk-note-form', 'data-role': 'snote-form' },
+    field('本文', text, textHint),
+    h('div', { class: 'sk-note-add' }, field('株価（任意・円）', pIn, pHint),
+      h('button', { type: 'button', class: 'btn primary', 'data-role': 'snote-add', onclick: add }, 'メモを追加')));
+}
+
+// メモの一覧（新しい順）。編集は本文と株価をその場で直す（直した株価は銘柄の株価に映さない）
+function stocksDrawNotes(st, id, box, redraw) {
+  const { ctx } = st;
+  clear(box);
+  const list = stocksNoteListOf(ctx, id);
+  if (!list.length) {
+    box.appendChild(h('div', { class: 'hint' }, 'メモはまだ無い'));
+    return;
+  }
+  const ty = parseYmd(ctx.today).y;
+  for (const { year, note } of list) {
+    const path = `years/${year}.json`;
+    const cur = () => ((ctx.db.years[year] && ctx.db.years[year].stockNotes) || []).find(x => x.id === note.id) || note;
+    const save = patch => ctx.edit(path, 'stockNotes', { ...uiClone(cur()), ...patch }, '銘柄のメモを更新');
+    const date = note.date && note.date.startsWith(`${ty}-`) ? fmtMd(note.date) : String(note.date || '').replaceAll('-', '/');
+    const head = h('div', { class: 'sk-note-head' }, h('span', { class: 'sk-note-date' }, date),
+      note.price != null ? h('span', { class: 'sk-note-price' }, fmtYen(note.price)) : null);
+    let body;
+    if (stockEditNote === note.id) {
+      const text = bindValue(h('textarea', { class: 'fld', 'data-field': 'text', rows: 3, 'aria-label': 'メモの本文' }), () => cur().text || '');
+      text.addEventListener('input', () => save({ text: text.value }));
+      text.addEventListener('change', () => ctx.sync.flush());
+      const hint = h('span', { class: 'hint' });
+      const p = stocksParsed(stocksPriceEl('price'), { read: () => cur().price ?? null, parse: parsePrice, format: fmtNum, hint,
+        save: v => save({ price: v }) });
+      p.el.addEventListener('change', () => ctx.sync.flush());
+      body = [field('本文', text), field('株価（円）', p.el, hint),
+        h('div', { class: 'btns' }, h('button', { type: 'button', class: 'btn small', 'data-role': 'snote-close', onclick: () => {
+          stockEditNote = '';
+          ctx.sync.flush();
+          redraw();
+        } }, '閉じる'))];
+    } else {
+      body = [h('div', { class: 'sk-note-text' }, note.text || ''),
+        h('div', { class: 'btns' },
+          h('button', { type: 'button', class: 'btn small', 'data-role': 'snote-edit', onclick: () => {
+            stockEditNote = note.id;
+            redraw();
+            const art = [...box.querySelectorAll('[data-role="snote"]')].find(e => e.dataset.id === note.id);
+            const ta = art && art.querySelector('textarea');
+            if (ta) ta.focus();
+          } }, '編集'),
+          h('button', { type: 'button', class: 'btn small', 'data-role': 'snote-rule', onclick: () => stocksToRule(ctx, year, note) }, 'この経験をルールにする'),
+          h('button', { type: 'button', class: 'btn small del', 'data-role': 'snote-delete', onclick: () => {
+            if (!window.confirm('このメモを削除する？')) return;
+            ctx.edit(path, 'stockNotes', { ...uiClone(cur()), deleted: true }, '銘柄のメモを削除');
+            ctx.sync.flush();
+            redraw();
+          } }, '削除'))];
+    }
+    box.appendChild(h('article', { class: 'sk-note', 'data-role': 'snote', 'data-id': note.id, 'data-year': year }, head, body));
+  }
+}
+
+const stocksNoteListOf = (ctx, id) => stockNotesOf(ctx.db, id);
+
+// 「この経験をルールにする」：本文が空のルールにきっかけとしてメモをつなげ、ルールの編集を開く
+function stocksToRule(ctx, year, note) {
+  const rule = { id: newId('n'), kind: 'rule', text: '', reason: '', links: [{ year, stockNoteId: note.id }], createdAt: new Date().toISOString(), deleted: false };
+  ctx.edit('master.json', 'notes', rule, 'ルールを追加');
+  ctx.go(`#/notes/rule?edit=${encodeURIComponent(rule.id)}`);
+}
+
+// 銘柄の追加：コードと銘柄名だけ。同じコードの銘柄（削除していない物）があれば作らずにリンクを出す
+function stocksAddForm(st) {
+  const { ctx } = st;
+  const code = h('input', { class: 'fld', type: 'text', 'data-field': 'code', autocomplete: 'off', inputmode: 'text', maxlength: 8 });
+  const name = h('input', { class: 'fld', type: 'text', 'data-field': 'name', autocomplete: 'off' });
+  const codeHint = h('span', { class: 'hint' });
+  const nameHint = h('span', { class: 'hint' });
+  const dup = h('div', { 'data-role': 'stock-dup' });
+  const mark = (el, hint, kind, msg) => {
+    el.classList.toggle('req', kind === 'req');
+    el.classList.toggle('err', kind === 'err');
+    hint.className = kind ? `hint ${kind}` : 'hint';
+    hint.textContent = msg || '';
+  };
+  code.addEventListener('input', () => {
+    mark(code, codeHint, '', '');
+    clear(dup);
+  });
+  name.addEventListener('input', () => mark(name, nameHint, '', ''));
+  const add = () => {
+    clear(dup);
+    const c = normCode(code.value);
+    const n = name.value.trim();
+    if (!code.value.trim()) mark(code, codeHint, 'req', 'コードを入れる');
+    else if (!c) mark(code, codeHint, 'err', '4文字の英数字（例 9999・999A）');
+    if (!n) mark(name, nameHint, 'req', '銘柄名を入れる');
+    if (!c || !n) return;
+    const same = stocksAlive(ctx).find(s => s.code === c);
+    if (same) {
+      dup.appendChild(h('div', { class: 'st warn' }, h('span', {}, '同じコードの銘柄がある'),
+        h('a', { href: stockHash({ s: same.id }), 'data-role': 'dup-link' }, `${stockLabel(same)}を開く`)));
+      return;
+    }
+    const s = { id: newId('s'), code: c, name: n, status: 'watch', priority: 2, rangeLow: null, rangeHigh: null, stopLoss: null, takeProfit: null,
+      costPrice: null, price: null, priceDate: '', reason: '', tags: [], earningsDate: '', rightsMonths: [], createdAt: new Date().toISOString(), deleted: false };
+    ctx.edit('master.json', 'stocks', s, `銘柄 ${c} を追加`);
+    ctx.sync.flush();
+    stocksDrawList(st);
+    st.ctx.go(stockHash({ s: s.id }), { replace: true });
+  };
+  return h('div', { class: 'd-panel', 'data-role': 'stock-form' },
+    stocksHead(ctx, '銘柄を追加', () => stocksClose(st)),
+    h('section', { class: 'd-sec' },
+      h('div', { class: 'd-grid sk-add-grid' }, field('証券コード', code, codeHint), field('銘柄名', name, nameHint)),
+      dup),
+    h('div', { class: 'btns' },
+      h('button', { type: 'button', class: 'btn primary', 'data-role': 'stock-save', onclick: add }, '追加'),
+      h('button', { type: 'button', class: 'btn', onclick: () => stocksClose(st) }, 'やめる')));
 }
 
 // ---- ui/view-month.js ----
@@ -3605,10 +4273,11 @@ function findResult(ctx, r, cal, places) {
 
 // ---- ui/app.js ----
 // 画面の起動と骨組み（ナビ・保存の状態・場所の切り替え）。build.js の FILES で常に最後に置く
-// 場所はハッシュ：#/home、#/month/<年>/<月>（詳細は ?d=<itemKey>）、#/notes/rule|proverb、#/reviews/<年>、#/search、#/settings
+// 場所はハッシュ：#/home、#/month/<年>/<月>（詳細は ?d=<itemKey>）、#/stocks（詳細は ?s=<id>）、#/notes/rule|proverb、#/reviews/<年>、#/search、#/settings
 // 端末の設定 kc.settings ＝ { mode: 'github'|'local', owner, repo, token }、表示の好み kc.view ＝ 'calendar'|'list'
 // 今日は画面が前面に戻ったときと 60 秒ごとに計算し直し、日付が替わっていたら描き直す（入力中は欄を離れてから）
 // 確認用（URL に ?today=YYYY-MM-DD があるときだけ）：今日をその日付に固定する。window.__kc（sync を読む・時計を進める）と window.__kcTestStore（保存先の差し替え）
+
 
 
 
@@ -3644,6 +4313,7 @@ let appToday = appReadToday();
 const APP_NAV = [
   { key: 'home', pc: 'ホーム', sp: 'ホーム' },
   { key: 'month', pc: '月', sp: '月' },
+  { key: 'stocks', pc: '銘柄', sp: '銘柄' },
   { key: 'notes', pc: 'ルール・格言', sp: 'ルール' },
   { key: 'reviews', pc: '振り返り', sp: '振返' },
   { key: 'search', pc: '検索', sp: '検索' },
@@ -3653,6 +4323,7 @@ const APP_NAV = [
 const APP_VIEWS = {
   home: { render: renderHome },
   month: { render: renderMonth, update: updateMonth },
+  stocks: { render: renderStocks, update: updateStocks },
   notes: { render: renderNotes },
   reviews: { render: renderReviews },
   search: { render: renderSearch },
@@ -3661,7 +4332,7 @@ const APP_VIEWS = {
 
 function appNavHref(key) {
   const { y, m } = parseYmd(appToday);
-  return { home: '#/home', month: `#/month/${y}/${m}`, notes: '#/notes/rule', reviews: `#/reviews/${y}`,
+  return { home: '#/home', month: `#/month/${y}/${m}`, stocks: '#/stocks', notes: '#/notes/rule', reviews: `#/reviews/${y}`,
     search: '#/search', settings: '#/settings' }[key];
 }
 
@@ -3684,6 +4355,8 @@ function appFixRoute(r) {
       const mm = Number(r.parts[2]);
       return yearOk(r.parts[1]) && Number.isInteger(mm) && mm >= 1 && mm <= 12 && String(mm) === r.parts[2] ? null : `#/month/${y}/${m}`;
     }
+    case 'stocks':
+      return r.parts.length === 1 ? null : '#/stocks';
     case 'notes':
       return r.parts[1] === 'rule' || r.parts[1] === 'proverb' ? null : '#/notes/rule';
     case 'reviews':
@@ -3841,7 +4514,7 @@ const appCtx = {
   clearToken: appClearToken,
 };
 
-// 骨組み：PC は左のナビ（ロゴ・線画のアイコン付き）、スマホは上のヘッダー（右に設定）と下の浮いたタブ5つ。
+// 骨組み：PC は左のナビ（ロゴ・線画のアイコン付き）、スマホは上のヘッダー（右に設定）と下の浮いたタブ6つ。
 // ヘッダーは見出しの上に今日の日付（描くたびに直す＝日付が替わっても追う）
 function appBuildChrome() {
   const pc = APP_PC_MQ.matches;
@@ -3851,6 +4524,7 @@ function appBuildChrome() {
   const state = h('span', { class: 'save-state', 'data-role': 'save-state', 'aria-live': 'polite' });
   const alerts = h('div', { class: 'alerts', 'data-role': 'alerts' });
   const main = h('main', { class: 'view' });
+  const settingsNav = APP_NAV.find(n => n.key === 'settings');
   const link = (n, label, withIcon) => h('a', { href: appNavHref(n.key), 'data-nav': n.key }, withIcon ? icon(n.key) : null, label);
   clear(appRoot);
   if (pc) {
@@ -3860,9 +4534,9 @@ function appBuildChrome() {
       h('div', { class: 'body' }, h('header', { class: 'top' }, head, state), alerts, main)));
   } else {
     appRoot.appendChild(h('div', { class: 'shell sp' },
-      h('header', { class: 'top' }, head, state, link(APP_NAV[5], APP_NAV[5].sp, false)),
+      h('header', { class: 'top' }, head, state, link(settingsNav, settingsNav.sp, false)),
       alerts, main,
-      h('nav', { class: 'tabbar', 'aria-label': '画面' }, APP_NAV.slice(0, 5).map(n => link(n, n.sp, true)))));
+      h('nav', { class: 'tabbar', 'aria-label': '画面' }, APP_NAV.filter(n => n !== settingsNav).map(n => link(n, n.sp, true)))));
   }
   appEls = { day, title, state, alerts, main };
   appAlertKey = '';
