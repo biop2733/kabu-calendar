@@ -1,6 +1,6 @@
 // 並べる位置と月の組み立て。設計書 6.3・6.4
 // db = { master: MasterDoc, years: { [year]: YearDoc } }
-import { parseYmd, weekOfDay } from './util.js';
+import { parseYmd, weekOfDay, ymd, addDays, weekday, daysInMonth } from './util.js';
 import { evalDateRule } from './daterule.js';
 
 export function emptyMaster() {
@@ -25,6 +25,17 @@ export function currentWeek(today) {
 export function nextWeek({ year, month, week }) {
   if (week < 4) return { year, month, week: week + 1 };
   return month < 12 ? { year, month: month + 1, week: 1 } : { year: year + 1, month: 1, week: 1 };
+}
+
+// ホームの今週：today を含む日曜〜土曜（月・年をまたいでよい）。上の currentWeek（月の中の区切り）とは別
+export function calWeek(today) {
+  const from = addDays(today, -weekday(today));
+  return { from, to: addDays(from, 6) };
+}
+
+// 次の7日（日曜〜土曜）
+export function nextCalWeek({ from, to }) {
+  return { from: addDays(from, 7), to: addDays(to, 7) };
 }
 
 const isAdhoc = e => e.templateId == null || e.templateId === '';
@@ -115,6 +126,39 @@ export function monthItems(db, year, month, cal) {
 
 export function weekItems(db, { year, month, week }, cal) {
   return monthItems(db, year, month, cal).filter(i => i.week === week);
+}
+
+// 区切りの週の日の範囲（1〜7／8〜14／15〜21／22〜月末）。読めない位置は null
+function rangeWeekSpan(year, month, week) {
+  const start = [1, 8, 15, 22][week - 1];
+  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12 || !start) return null;
+  return [ymd(year, month, start), ymd(year, month, week < 4 ? start + 6 : daysInMonth(year, month))];
+}
+
+// 項目が from〜to（日付の文字列、両端を含む）にかかるか
+function rangeHit(i, from, to) {
+  const over = (a, b) => a <= to && b >= from;
+  if (i.dateKind !== 'period' && i.dates.length) return i.dates.some(d => d >= from && d <= to);
+  if (i.dateKind === 'period' && i.period) return over(ymd(i.year, i.month, i.period.from), ymd(i.year, i.month, i.period.to));
+  const span = rangeWeekSpan(i.year, i.month, i.week);   // 日付も期間も無い物は、置いた週の区切りの範囲で見る
+  return !!span && over(span[0], span[1]);
+}
+
+// from〜to にかかる項目（ホームの今週・来週）。年をまたぐときは両方の年から集め、古い年が先。並びは placeYear のまま
+export function rangeItems(db, from, to, cal) {
+  const y1 = parseYmd(from).y;
+  const y2 = parseYmd(to).y;
+  const seen = new Set();
+  const out = [];
+  for (const y of y1 === y2 ? [y1] : [y1, y2]) {
+    for (const i of placeYear(db, y, cal)) {
+      const id = `${i.year}:${i.key}`;
+      if (seen.has(id) || !rangeHit(i, from, to)) continue;
+      seen.add(id);
+      out.push(i);
+    }
+  }
+  return out;
 }
 
 const pastYears = (db, before) => Object.keys(db.years || {}).map(Number).filter(y => y < before).sort((a, b) => b - a);

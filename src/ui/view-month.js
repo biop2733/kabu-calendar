@@ -1,7 +1,7 @@
 // 月ページ（設計書 8.3・8.8・8.9）。#/month/<年>/<月>（詳細は ?d=<itemKey>、臨時の追加は ?add=<週>&date=<日付>）
 // ・?w=<週>（ホームの「メモを書く」）：表示の好みにかかわらず週ごとの一覧で開き、その週へ送る。切り替えを押すと外れる
 // ・上部：年・月・表示の切り替え（カレンダー／週ごとの一覧。kc.view に覚える）・絞り込み（重要度・カテゴリ）
-// ・カレンダー：月曜始まり。PC はマスにイベント名（★★★は太字、入りきらない分は「他 n件」）、スマホは★★★の件数の印だけ
+// ・カレンダー：日曜始まり。PC はマスにイベント名（★★★は太字、入りきらない分は「他 n件」）、スマホは★★★の件数の印だけ
 //   時期だけの物はカレンダーの上に帯、日付の無い物はカレンダーの下。日を押すとその日の一覧をカレンダーの下に出す
 // ・週ごとの一覧：PC はエクセルの列の表、スマホはカード。各週に「臨時イベントを追加」
 // ・詳細は PC は一覧の右、スマホは全画面（view-detail.js）。末尾に今月の振り返り
@@ -282,8 +282,8 @@ function monthCalendar(st, items) {
   }
   const periods = items.filter(i => i.dateKind === 'period');
   const off = items.filter(i => i.dateKind !== 'period' && !i.dates.some(d => d.startsWith(prefix)));
-  const grid = h('div', { class: 'm-cal', 'data-role': 'calendar' }, ['月', '火', '水', '木', '金', '土', '日'].map(w => h('div', { class: 'm-wd', 'data-role': 'wd' }, w)));
-  const lead = (weekday(ymd(y, m, 1)) + 6) % 7;
+  const grid = h('div', { class: 'm-cal', 'data-role': 'calendar' }, ['日', '月', '火', '水', '木', '金', '土'].map(w => h('div', { class: 'm-wd', 'data-role': 'wd' }, w)));
+  const lead = weekday(ymd(y, m, 1));   // 日曜始まり：月初の曜日（0＝日）の数だけ空きマス
   for (let k = 0; k < lead; k++) grid.appendChild(h('div', { class: 'm-day pad' }));
   const dim = daysInMonth(y, m);
   for (let d = 1; d <= dim; d++) {

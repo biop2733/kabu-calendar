@@ -1,16 +1,20 @@
 // ホーム（設計書 8.2、見た目はデザイン刷新 §10）。#/home
-// ・見出しは「YYYY年M月 第n週」
-// ・数字のタイル：今週のイベント件数・今週と来週の★★★の件数（押すと今月の月ページ。どちらも銘柄の予定を含む＝下の一覧の行の数）、
+// ・今週は今日を含む日曜〜土曜、来週はその次の7日（月・年をまたいでよい。2026-12-14 ユーザー指示）
+// ・見出しは「YYYY年 M/D〜M/D」（今週の範囲。年は始まりの日の年）
+// ・数字のタイル：今週のイベント件数・今週と来週の★★★の件数（押すと今月の月ページ。どちらも銘柄の予定を含む＝下の一覧の行の数。
+//   ★★★は今週・来週の両方に出る物（時期だけ・日付の無い物）を1件と数える）、
 //   価格帯に入った銘柄の件数（押すと銘柄の一覧。絞り込みを初めの形に戻す）。
 //   12月は来年の公表日程が未入力なら「来年の日程が未入力 n件」のタイル（淡いピンク）を足し、実日付の入力一覧（設定）へ案内する
 // ・今日の1件：ルール・格言（本文が空の物は除く）から日付で決まる1件。「次へ」で送る（開いているあいだだけ）
-// ・今週・来週：重要度の高い順。左に日付のタイル。★★★は強調し、★★以下は「▸ ★★以下 n件」に畳む。行を押すとその月の詳細を開く
+// ・今週・来週：その範囲にかかる項目（日付がその範囲にある・時期がかかる・日付の無い物は置いた週の区切り 1〜7／8〜14／15〜21／22〜月末がかかる）。
+//   見出しの右に「M/D(曜)〜M/D(曜)」（今日と違う年なら頭に「YYYY年 」）。
+//   重要度の高い順。左に日付のタイル。★★★は強調し、★★以下は「▸ ★★以下 n件」に畳む。行を押すとその月の詳細を開く
 //   銘柄の予定（決算・権利付最終日）も日付の位置に混ぜる。★は銘柄の優先度、押すと銘柄の詳細
-// ・去年の今ごろ：過去の同じ月・週で、メモのある記録を新しい年から（最大5年分）。縦の線と丸の時系列
-// ・「メモを書く」は今週の月ページを、その週の一覧で開く（#/month/<年>/<月>?w=<週>。表示の好みは変えない）
+// ・去年の今ごろ：過去の同じ月・週（エクセルの区切りの週）で、メモのある記録を新しい年から（最大5年分）。縦の線と丸の時系列
+// ・「メモを書く」は今日の月ページを、今日の区切りの週の一覧で開く（#/month/<年>/<月>?w=<週>。表示の好みは変えない）
 import { h, clear, fmtMd, stars, wdName, icon } from './dom.js';
-import { parseYmd, ymd, daysInMonth } from '../core/util.js';
-import { alive, currentWeek, nextWeek, weekItems, pastSameWeek, unscheduledCount } from '../core/model.js';
+import { parseYmd } from '../core/util.js';
+import { alive, currentWeek, calWeek, nextCalWeek, rangeItems, pastSameWeek, unscheduledCount } from '../core/model.js';
 import { pickDaily } from '../core/daily.js';
 import { monthHash } from './view-month.js';
 import { NOTES_KIND, noteLinkInfo, noteLinkEl } from './view-notes.js';
@@ -22,30 +26,36 @@ let homeDailyOffset = 0;   // 「次へ」で送った数。日が替われば 0
 const homeImp = i => Number(i.importance) || 0;
 
 export function renderHome(ctx, el) {
-  const cw = currentWeek(ctx.today);
-  const nw = nextWeek(cw);
+  const cw = currentWeek(ctx.today);   // 月の中の区切りの週（タイルの行き先・去年の今ごろ・メモを書く）
+  const tw = calWeek(ctx.today);       // 今週：今日を含む日曜〜土曜
+  const nw = nextCalWeek(tw);
   const cal = ctx.cal();
-  ctx.setTitle(`${cw.year}年${cw.month}月 第${cw.week}週`);
-  const thisItems = homeWithStocks(ctx, cw, weekItems(ctx.db, cw, cal));
-  const nextItems = homeWithStocks(ctx, nw, weekItems(ctx.db, nw, cal));
+  ctx.setTitle(`${parseYmd(tw.from).y}年 ${homeMd(tw.from)}〜${homeMd(tw.to)}`);
+  const thisItems = homeWithStocks(ctx, tw, rangeItems(ctx.db, tw.from, tw.to, cal));
+  const nextItems = homeWithStocks(ctx, nw, rangeItems(ctx.db, nw.from, nw.to, cal));
   el.appendChild(h('div', { class: 'stack home' },
     homeTiles(ctx, cw, thisItems, nextItems),
     homeDaily(ctx),
     h('div', { class: 'h-weeks' },
-      homeWeek(ctx, '今週', cw, thisItems, 'this-week'), homeWeek(ctx, '来週', nw, nextItems, 'next-week')),
+      homeWeek(ctx, '今週', tw, thisItems, 'this-week'), homeWeek(ctx, '来週', nw, nextItems, 'next-week')),
     homeLastYear(ctx, cw, cal),
     h('div', { class: 'btns' },
       h('a', { class: 'btn primary', 'data-role': 'write-memo', href: monthHash(cw.year, cw.month, { w: cw.week }) }, 'メモを書く', icon('arrow')))));
 }
 
-// 週の日付の範囲（第4週は月末まで）
-function homeWeekRange({ year, month, week }) {
-  const start = [1, 8, 15, 22][week - 1];
-  return [ymd(year, month, start), ymd(year, month, week < 4 ? start + 6 : daysInMonth(year, month))];
+// '2026-12-13' → '12/13'（見出し）
+function homeMd(date) {
+  const { m, d } = parseYmd(date);
+  return `${m}/${d}`;
 }
 
-// その週のイベントに銘柄の予定を日付の位置で混ぜる
-const homeWithStocks = (ctx, wk, items) => stockMergeItems(items, stockEventItems(ctx, ...homeWeekRange(wk)));
+// その範囲のイベントに銘柄の予定を日付の位置で混ぜる。
+// stockMergeItems は月・週だけで位置を決めるので、年をまたぐ範囲は年ごとに混ぜてから古い年の順につなぐ
+function homeWithStocks(ctx, { from, to }, items) {
+  const sitems = stockEventItems(ctx, from, to);
+  const years = [...new Set(items.concat(sitems).map(i => i.year))].sort((a, b) => a - b);
+  return years.flatMap(y => stockMergeItems(items.filter(i => i.year === y), sitems.filter(s => s.year === y)));
+}
 
 // 数字のタイル。未入力の日程は 12月に1件以上あるときだけ（今までの注意のお知らせの代わり）
 function homeTiles(ctx, cw, thisItems, nextItems) {
@@ -54,7 +64,8 @@ function homeTiles(ctx, cw, thisItems, nextItems) {
   const tile = (role, label, n, href, pink, onclick) => h('a', { class: pink ? 'h-tile pink' : 'h-tile', 'data-role': role, href, onclick },
     h('span', { class: 'h-tile-k' }, label.map(c => (typeof c === 'string' ? h('span', { class: 'h-k' }, c) : c))),
     h('span', { class: 'h-tile-v' }, String(n), h('small', {}, '件')));
-  const top = thisItems.concat(nextItems).filter(i => homeImp(i) >= 3).length;
+  // 今週と来週の両方に出る物（時期だけ・日付の無い物）は1件と数える
+  const top = new Set(thisItems.concat(nextItems).filter(i => homeImp(i) >= 3).map(i => `${i.year}:${i.key}`)).size;
   const tiles = [
     tile('tile-week', ['今週の', 'イベント'], thisItems.length, month, false),
     tile('tile-top', ['今週・来週の', h('span', { class: 'h-k h-star' }, '★★★')], top, month, false),
@@ -142,11 +153,13 @@ function homeRow(i) {
     h('span', { class: 'h-imp' }, stars(i.importance)));
 }
 
+// wk は { from, to }（日曜〜土曜）
 function homeWeek(ctx, label, wk, list, role) {
   const items = list.slice().sort((a, b) => homeImp(b) - homeImp(a));   // 同じ重要度は月ページの並び
   const top = items.filter(i => homeImp(i) >= 3);
   const rest = items.filter(i => homeImp(i) < 3);
-  const cap = `${wk.year === parseYmd(ctx.today).y ? '' : `${wk.year}年`}${wk.month}月第${wk.week}週`;
+  const fy = parseYmd(wk.from).y;
+  const cap = `${fy === parseYmd(ctx.today).y ? '' : `${fy}年 `}${fmtMd(wk.from)}〜${fmtMd(wk.to)}`;
   let body;
   if (!items.length) body = h('div', { class: 'hint' }, 'イベントなし');
   else {
