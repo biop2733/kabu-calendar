@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EXcDtpeTabMGX/Gw11iHBIyqa8iG18fWBvmA6UfI2a0='; style-src 'unsafe-inline'; connect-src https://api.github.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7KfQt8jLGrySzviscfyC0o7dbtLJs6pQX0PgZaCJ6b4='; style-src 'unsafe-inline'; connect-src https://api.github.com; img-src data:; base-uri 'none'; form-action 'none'">
 <title>月イベント</title>
 <style>/* ============================================================
    月イベント記録ツールの見た目（案A 改-1 ライト・アクセント／ターコイズ・ピンク基調）
@@ -26,7 +26,6 @@
   --fs-12:12px; --fs-13:13px; --fs-14:14px; --fs-15:15px; --fs-16:16px;
   --fs-h1:20px; --fs-h2:16px;
   --fs-title:26px; --fs-title-sp:19px;   /* ヘッダーの見出し（太さ 800） */
-  --fs-tile:30px; --fs-tile-sp:24px;     /* ホームの数字のタイル */
   --fs-daily:28px; --fs-daily-sp:23px; --fs-daily-mid:24px; --fs-daily-mid-sp:21px; --fs-daily-long:20px;   /* 今日の1件（長い文は 20px まで） */
   --lh:1.6;
 
@@ -56,7 +55,7 @@
   --pk-ink:#8A2350;      /* ピンク地の上の文字（#FFF0F6 の上 7.82） */
   --pk-tint:#FFF0F6;     /* 注意のお知らせ・未保存 */
   --pk-soft:#FFF4F8;     /* ★★★の行・カード */
-  --pk-line:#FFD3E3;     /* 淡いピンクのタイルの枠 */
+  --pk-line:#FFD3E3;     /* 淡いピンクのピルの枠（価格帯の中・損切り） */
   --pk-tile:#FFC2D7;     /* ★★★の行の日付のタイルの枠 */
   --pk-day:#B8326A;      /* ヘッダーの今日の日付（白 5.67／ページ地 5.30） */
 
@@ -88,7 +87,7 @@
 
   /* ── 形 ── */
   --card-radius:18px; --ctl-radius:10px; --cal-radius:12px; --chip-radius:6px; --pill:999px;
-  --nav-radius:12px; --tile-radius:16px; --hero-radius:20px; --row-radius:14px; --dt-radius:12px;
+  --nav-radius:12px; --hero-radius:20px; --row-radius:14px; --dt-radius:12px;
   --card-shadow:0 8px 24px -16px rgba(11,130,121,.35);   /* カードの影は1枚だけ */
   --card-pad:16px 18px; --pad-side:16px;
 
@@ -164,15 +163,24 @@ input[type="checkbox"],input[type="radio"]{ accent-color:var(--tq-strong); }
 .alerts:empty{ display:none; }
 .view{ padding:14px var(--pad-side) 24px; min-width:0; }
 
-/* ── 骨組み：スマホ。上にヘッダー（右に設定）、下に浮いたタブ5つ ── */
+/* ── 骨組み：スマホ。上にヘッダー（右に検索の虫めがね・設定）、下に浮いたタブ4つ ── */
 /* 下の余白＝浮いたタブ（高さ＋下のすき間）＋すき間2つ分。いちばん下の内容がタブに隠れない */
 .shell.sp{ min-height:100vh; padding-bottom:calc(var(--tabbar-h) + var(--tabbar-gap) * 3); }
-.shell.sp .top{ position:sticky; top:0; z-index:10; background:var(--card); padding:8px 12px; gap:8px; align-items:center; }
-.shell.sp .top h1{ font-size:var(--fs-title-sp); }
+.shell.sp .top{ position:sticky; top:0; z-index:10; background:var(--card); padding:8px 12px; gap:6px; align-items:center; }
+/* 見出しの幅を残す（375px で「2026年 10/25〜10/31」まで切れずに入る）：字間なし・右の部品の余白を詰める */
+.shell.sp .top h1{ font-size:var(--fs-title-sp); letter-spacing:0; }
+.shell.sp .top .save-state{ padding:4px 8px; }
 .shell.sp .top [data-nav="settings"]{ font-size:var(--fs-13); font-weight:700; color:var(--tq-ink); text-decoration:none; white-space:nowrap;
-  padding:4px 12px; border:1px solid var(--tq); border-radius:var(--pill); background:var(--card); }
+  padding:4px 9px; border:1px solid var(--tq); border-radius:var(--pill); background:var(--card); }
 .shell.sp .top [data-nav="settings"]:hover{ background:var(--tq-tint); }
 .shell.sp .top [data-nav="settings"][aria-current="page"]{ background:var(--tq-strong); border-color:var(--tq-strong); color:var(--on-fill); }
+/* 検索：虫めがねだけの丸いボタン（設定のピルと同じ枠・高さ） */
+.shell.sp .top .top-search{ display:inline-flex; align-items:center; justify-content:center; flex:none; color:var(--tq-ink); font-size:var(--fs-13);
+  padding:calc(4px + (var(--lh) * 1em - 18px) / 2) 5px;   /* 設定のピル（13px の文字1行＋上下 4px）と同じ高さ */
+  border:1px solid var(--tq); border-radius:var(--pill); background:var(--card); }
+.shell.sp .top .top-search .ico{ width:18px; height:18px; margin:0 -1px; }
+.shell.sp .top .top-search:hover{ background:var(--tq-tint); }
+.shell.sp .top .top-search[aria-current="page"]{ background:var(--tq-strong); border-color:var(--tq-strong); color:var(--on-fill); }
 .shell.sp .alerts{ padding:8px 12px 0; }
 .shell.sp .view{ padding:12px 12px 16px; }
 .tabbar{ position:fixed; left:var(--tabbar-gap); right:var(--tabbar-gap); bottom:var(--tabbar-gap); z-index:10; height:var(--tabbar-h);
@@ -251,7 +259,12 @@ div.fld{ min-height:2.1em; white-space:pre-wrap; overflow-wrap:anywhere; }
 .shell.sp .sch-row .sch-in{ grid-column:1 / -1; }
 .set-nav{ display:flex; flex-wrap:wrap; gap:6px; }
 .settings .set-nav .btn{ font-weight:400; }
-[data-section]{ scroll-margin-top:8px; }
+[data-section],[data-group]{ scroll-margin-top:8px; }
+/* 区画（カード）の中の小見出し（イベント管理：定例・カテゴリ・実日付・祝日／ヘルプ・版：ヘルプ・版）。罫で分ける */
+.set-group{ display:flex; flex-direction:column; gap:14px; }
+.set-group > h2{ margin:0; }
+.set-sub > h3{ font-size:var(--fs-15); color:var(--tq-ink); margin:0 0 8px; }
+.set-sub + .set-sub{ border-top:1px solid var(--line); padding-top:14px; }
 .tp-list{ display:flex; flex-direction:column; gap:8px; }
 .tp-week h3{ font-size:var(--fs-13); color:var(--ink-2); margin:0 0 3px; }
 .tp-row{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; padding:5px 0 5px 8px; border-bottom:1px solid var(--line);
@@ -288,6 +301,11 @@ div.fld{ min-height:2.1em; white-space:pre-wrap; overflow-wrap:anywhere; }
 /* ── 月ページ ── */
 .m-head{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin-bottom:12px; }
 .m-head .fld{ width:auto; padding:3px 6px; }   /* 見出しの部品は1行に収める（PC 1280px で年・12か月・表示・絞り込み） */
+.m-head .m-yr{ margin-left:auto; white-space:nowrap; padding:3px 12px; }   /* 年の振り返り（PC は右端。1280px では次の行の右に折り返す） */
+/* スマホは年の右（1行目の空き）に置く：年 → 年の振り返り → 月 → 表示 → 絞り込み */
+.shell.sp .m-head > *{ order:2; }
+.shell.sp .m-head > [data-role="year"]{ order:0; }
+.shell.sp .m-head > .m-yr{ order:1; }
 .m-months{ display:flex; flex-wrap:wrap; gap:3px; }
 .mbtn{ font-family:var(--sans); font-size:var(--fs-13); line-height:1.4; padding:3px 7px; border:1px solid var(--line-2); background:var(--card);
   color:var(--ink-2); border-radius:var(--pill); cursor:pointer; font-variant-numeric:tabular-nums; }
@@ -430,26 +448,18 @@ a.btn{ display:inline-flex; align-items:center; gap:6px; text-decoration:none; }
 .tab:focus-visible{ outline:2px solid var(--focus); outline-offset:-2px; box-shadow:none; }
 .check{ display:flex; align-items:center; gap:6px; cursor:pointer; font-size:var(--fs-13); }
 .m-week.focus{ border-color:var(--tq); }
-.shell.sp .m-week,.shell.sp [data-section],.shell.sp .r-sec{ scroll-margin-top:var(--sp-top-h); }
+.shell.sp .m-week,.shell.sp [data-section],.shell.sp [data-group],.shell.sp .r-sec{ scroll-margin-top:var(--sp-top-h); }
 
 /* ── ホーム ── */
 .home,.notes,.reviews,.search{ max-width:880px; }
-/* 数字のタイル（押すとそれぞれの一覧へ）。未入力の日程は淡いピンク */
-.h-tiles{ display:flex; gap:12px; }
-.shell.sp .h-tiles{ gap:8px; }
-.h-tile{ flex:1 1 0; min-width:0; display:flex; flex-direction:column; justify-content:space-between; gap:2px; padding:12px 16px; color:var(--ink);
-  text-decoration:none; background:var(--card); border:1px solid var(--line); border-radius:var(--tile-radius); }
-.shell.sp .h-tile{ padding:10px; border-radius:14px; }
-.h-tile:hover{ border-color:var(--tq); }
-.h-tile-k{ font-size:var(--fs-12); font-weight:700; line-height:1.4; color:var(--ink-2); }
-.h-k{ display:inline-block; white-space:nowrap; }   /* 見出しはこの塊の間でだけ折り返す */
-.h-star{ color:var(--pk-star); letter-spacing:1px; }
-.h-tile-v{ font-size:var(--fs-tile); font-weight:800; line-height:1.1; font-variant-numeric:tabular-nums; }
-.shell.sp .h-tile-v{ font-size:var(--fs-tile-sp); }
-.h-tile-v small{ font-size:var(--fs-13); font-weight:700; margin-left:3px; }
-.h-tile.pink{ background:var(--pk-tint); border-color:var(--pk-line); }
-.h-tile.pink .h-tile-k,.h-tile.pink .h-tile-v{ color:var(--pk-ink); }
-.h-tile.pink:hover{ border-color:var(--pk); }
+/* お知らせ（該当があるときだけ1行ずつ。押すと銘柄の一覧・実日付の入力一覧）。注目・注意＝淡いピンク地＋濃いピンクの文字＋左3px */
+.h-notices{ display:flex; flex-direction:column; gap:6px; }
+.h-notice{ display:flex; align-items:center; gap:8px; padding:8px 12px; border-radius:var(--ctl-radius); border-left:3px solid var(--pk);
+  background:var(--pk-tint); color:var(--pk-ink); font-size:var(--fs-14); font-weight:700; line-height:1.5; text-decoration:none; }
+.h-notice-t{ flex:1 1 auto; min-width:0; }
+.h-notice-n{ font-variant-numeric:tabular-nums; }
+.h-notice .ico{ width:16px; height:16px; }
+.h-notice:hover{ background:var(--pk-soft); text-decoration:underline; }
 /* 今日の1件：淡いターコイズ→白→淡いピンクの地、本文は明朝体 */
 .h-daily{ display:flex; flex-direction:column; gap:4px; padding:18px 22px; background:var(--hero-bg); border:1px solid var(--hero-bd); border-radius:var(--hero-radius); }
 .shell.sp .h-daily{ padding:14px 16px; border-radius:18px; }
@@ -583,6 +593,15 @@ td.sk-price .sk-pval,td.sk-price .sk-pdate{ display:block; }
 /* 詳細 */
 .sk-ext{ display:flex; flex-wrap:wrap; gap:6px; }
 .sk-range-hint{ grid-column:1/-1; }   /* 下限＞上限の知らせ。価格帯の2欄の下に1行で */
+/* 「詳しく」の折りたたみ（優先度・損切り・利確・取得単価と損益・狙う理由・タグ）。区切りはほかの区画と同じ罫 */
+.sk-more-wrap{ display:flex; flex-direction:column; gap:10px; border-top:1px solid var(--line); padding-top:10px; }
+.sk-more-wrap + .d-sec{ border-top:1px solid var(--line); padding-top:10px; }
+.sk-more{ align-self:flex-start; font-family:var(--sans); font-size:var(--fs-14); font-weight:700; color:var(--tq-ink); background:none; border:0;
+  padding:2px 2px; cursor:pointer; }
+.sk-more:hover{ text-decoration:underline; }
+.sk-more:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; }
+.sk-more-body{ display:flex; flex-direction:column; gap:10px; }
+.sk-more-body > .d-sec{ border-top:1px solid var(--line); padding-top:10px; }
 .sk-ext .btn.small{ font-weight:700; }
 .sk-months{ display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:4px; }
 .sk-months .mbtn{ padding:3px 0; }
@@ -599,15 +618,14 @@ td.sk-price .sk-pval,td.sk-price .sk-pdate{ display:block; }
 .sk-ev-ico{ width:13px; height:13px; stroke-width:2.2; color:var(--tq-strong); vertical-align:-2px; margin-right:4px; }
 .m-ev .sk-ev-ico{ width:12px; height:12px; margin-right:3px; }
 .legend .sk-ev-ico{ margin-right:0; }
-/* ホームのタイルが4つのとき（12月の未入力の日程）、スマホは2列 */
-.shell.sp .h-tiles.n4{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script>(() => {
 'use strict';
-const APP_VERSION = "2026-12-14 08:14";
+const APP_VERSION = "2026-12-14 12:29";
 // ---- core/util.js ----
 // 日付の土台。日付は 'YYYY-MM-DD' の文字列、計算は Date.UTC で行う（端末の時差に左右されない）
 
@@ -2154,9 +2172,11 @@ function refreshBound(root) {
 }
 
 // ---- ui/view-settings.js ----
-// 設定（設計書 8.7）。#/settings（?sec=<区画>&year=<年> でその区画へ送り、実日付の入力一覧の年を選ぶ）
-// 区画：connection（保存先）／templates（定例の管理）／categories／schedule（実日付の入力一覧）／holidays（祝日の手直し）／
-//       export（書き出し）／about（版）／help
+// 設定（設計書 8.7）。#/settings（?sec=<区画か小見出し>&year=<年> でそこへ送り、実日付の入力一覧の年を選ぶ）
+// 区画は4つ（上のボタン。data-group）：connection（保存先）／events（イベント管理）／export（書き出し）／help（ヘルプ・版）
+// 小見出し（data-section）：イベント管理の中に templates（定例）・categories（カテゴリ）・schedule（実日付の入力一覧）・holidays（祝日の手直し）、
+//   ヘルプ・版の中に help（ヘルプ）・about（版）。保存先と書き出しは区画そのものが data-section（connection・export）を持つ
+// ?sec= は小見出しの名前を先に探し、無ければ区画の名前（古いブックマークの templates・schedule・about なども、そのままその小見出しへ）
 // ctx.settings() → 今の設定、ctx.applySettings(next) → 'saved'|'switched'|'cancel'、ctx.testConnection(s) → { kind, text }、ctx.clearToken()
 
 
@@ -2168,8 +2188,7 @@ function refreshBound(root) {
 
 // 開いているあいだだけ覚える選択（描き直しても残す）
 const setUi = { schedYear: 0, schedAll: false, tplMonth: 0, tplEdit: null, holYear: 0 };
-const SET_SECTIONS = [['connection', '保存先'], ['templates', '定例'], ['categories', 'カテゴリ'], ['schedule', '実日付'],
-  ['holidays', '祝日'], ['export', '書き出し'], ['about', '版'], ['help', 'ヘルプ']];
+const SET_SECTIONS = [['connection', '保存先'], ['events', 'イベント管理'], ['export', '書き出し'], ['help', 'ヘルプ・版']];
 
 function renderSettings(ctx, el, route) {
   ctx.setTitle('設定');
@@ -2182,16 +2201,26 @@ function renderSettings(ctx, el, route) {
   if (!setUi.holYear) setUi.holYear = now.y;
   // 区画どうしの描き直し（カテゴリの改名 → 定例の一覧、祝日 → 実日付の目安）
   const hub = {};
-  const secs = [setConnection(ctx), setTemplates(ctx, hub), setCategories(ctx, hub), setSchedule(ctx, hub), setHolidays(ctx, hub),
-    setExport(ctx), setAbout(), setHelp()];
-  const jump = name => {
-    const s = secs.find(x => x.dataset.section === name);
-    if (s) s.scrollIntoView({ block: 'start' });
+  const subs = [setConnection(ctx), setTemplates(ctx, hub), setCategories(ctx, hub), setSchedule(ctx, hub), setHolidays(ctx, hub),
+    setExport(ctx), setHelp(), setAbout()];
+  const sub = name => subs.find(x => x.dataset.section === name);
+  const group = (key, title, ...children) => h('section', { class: 'card set-group', 'data-group': key }, h('h2', {}, title), children);
+  const groups = [
+    sub('connection'),
+    group('events', 'イベント管理', sub('templates'), sub('categories'), sub('schedule'), sub('holidays')),
+    sub('export'),
+    group('help', 'ヘルプ・版', sub('help'), sub('about')),
+  ];
+  groups[0].dataset.group = 'connection';
+  groups[2].dataset.group = 'export';
+  const toGroup = name => groups.find(x => x.dataset.group === name);
+  const show = t => {
+    if (t) t.scrollIntoView({ block: 'start' });
   };
   const nav = h('div', { class: 'set-nav', 'data-role': 'sec-nav' },
-    SET_SECTIONS.map(([k, label]) => h('button', { type: 'button', class: 'btn small', 'data-to': k, onclick: () => jump(k) }, label)));
-  el.appendChild(h('div', { class: 'stack settings' }, nav, secs));
-  if (fresh && p.get('sec')) jump(p.get('sec'));
+    SET_SECTIONS.map(([k, label]) => h('button', { type: 'button', class: 'btn small', 'data-to': k, onclick: () => show(toGroup(k)) }, label)));
+  el.appendChild(h('div', { class: 'stack settings' }, nav, groups));
+  if (fresh && p.get('sec')) show(sub(p.get('sec')) || toGroup(p.get('sec')));
 }
 
 const setInYear = (y, v) => v === '' || (/^\d{4}-\d{2}-\d{2}$/.test(v) && v >= `${y}-01-01` && v <= `${y}-12-31`);
@@ -2200,7 +2229,7 @@ const setTplSort = (a, b) => a.month - b.month || a.week - b.week || (a.order ??
 // 実日付の入力一覧（設計書 6.5・8.7）：公表日程の定例を月順に並べ、年を選んで日付を続けて入れる。
 // 「規則で決まる定例も出す」で、規則で計算した日付の上書きも同じ一覧から入れる
 function setSchedule(ctx, hub) {
-  const sec = h('section', { class: 'card', 'data-section': 'schedule' });
+  const sec = h('section', { class: 'set-sub', 'data-section': 'schedule' });
   const ty = parseYmd(ctx.today).y;
   const draw = () => {
     clear(sec);
@@ -2223,7 +2252,7 @@ function setSchedule(ctx, hub) {
       missing.textContent = `公表日程の未入力 ${list.filter(t => t.dateRule.kind === 'scheduled' && !dated.has(t.id)).length}件`;
     };
     const cal = ctx.cal();
-    sec.append(h('h2', {}, '実日付の入力一覧'),
+    sec.append(h('h3', {}, '実日付の入力一覧'),
       h('div', { class: 'set-bar' }, yearSel, h('label', { class: 'check' }, all, '規則で決まる定例も出す（計算した日付の上書き）'), missing),
       list.length ? h('div', { class: 'sch-list' }, list.map(t => setSchedRow(ctx, t, y, cal, count))) : h('div', { class: 'hint' }, '公表日程の定例は無い'));
     count();
@@ -2272,7 +2301,7 @@ const SET_NTH = [['1', '第1'], ['2', '第2'], ['3', '第3'], ['4', '第4'], ['5
 const SET_WD = ['日', '月', '火', '水', '木', '金', '土'];
 
 function setTemplates(ctx, hub) {
-  const sec = h('section', { class: 'card', 'data-section': 'templates' });
+  const sec = h('section', { class: 'set-sub', 'data-section': 'templates' });
   const draw = () => {
     clear(sec);
     const m = setUi.tplMonth;
@@ -2301,7 +2330,7 @@ function setTemplates(ctx, hub) {
       return h('div', { class: 'tp-week' }, h('h3', {}, `第${w}週`),
         g.length ? g.map((t, i) => setTplRow(ctx, t, i, g.length, cats, draw)) : h('div', { class: 'hint' }, 'なし'));
     });
-    sec.append(...[h('h2', {}, '定例イベントの管理'), h('div', { class: 'set-bar' }, months, add), form, h('div', { class: 'tp-list' }, weeks)].filter(Boolean));
+    sec.append(...[h('h3', {}, '定例イベント'), h('div', { class: 'set-bar' }, months, add), form, h('div', { class: 'tp-list' }, weeks)].filter(Boolean));
   };
   hub.templates = draw;
   draw();
@@ -2503,7 +2532,7 @@ function setTplForm(ctx, t, month0, onClose) {
 
 // ---- カテゴリ：改名（打つたびに保存）と追加。記録は id で持つので、改名しても years/ は書き換わらない ----
 function setCategories(ctx, hub) {
-  const sec = h('section', { class: 'card', 'data-section': 'categories' });
+  const sec = h('section', { class: 'set-sub', 'data-section': 'categories' });
   const draw = () => {
     clear(sec);
     const cats = alive(ctx.db.master.categories).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
@@ -2537,7 +2566,7 @@ function setCategories(ctx, hub) {
       draw();
       if (hub.templates) hub.templates();
     } }, '追加');
-    sec.append(h('h2', {}, 'カテゴリ'), h('div', { class: 'cat-list' }, rows),
+    sec.append(h('h3', {}, 'カテゴリ'), h('div', { class: 'cat-list' }, rows),
       h('div', { class: 'cat-add' }, field('新しいカテゴリ', add), addBtn));
   };
   draw();
@@ -2548,7 +2577,7 @@ function setCategories(ctx, hub) {
 const SET_HOL_ACTION = [['add', '休業日として足す'], ['remove', '祝日から外す']];
 
 function setHolidays(ctx, hub) {
-  const sec = h('section', { class: 'card', 'data-section': 'holidays' });
+  const sec = h('section', { class: 'set-sub', 'data-section': 'holidays' });
   const draw = () => {
     clear(sec);
     const ty = parseYmd(ctx.today).y;
@@ -2596,7 +2625,7 @@ function setHolidays(ctx, hub) {
         ctx.sync.flush();
         changed();
       } }, '削除')));
-    sec.append(h('h2', {}, '祝日の手直し'),
+    sec.append(h('h3', {}, '祝日の手直し'),
       h('div', { class: 'hol-add' }, field('日付', date), field('名前', name), field('種類', action), addBtn), hint,
       mine.length ? h('div', { class: 'hol-mine' }, rows) : h('div', { class: 'hint' }, '手直しは無い'),
       h('div', { class: 'set-bar' }, yearSel, h('span', { class: 'hint' }, `祝日 ${hols.length}日`)),
@@ -2633,33 +2662,37 @@ function setDownload(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-// ---- 版（ビルドの日時。更新が反映されたかを確かめる）とヘルプ ----
+// ---- ヘルプと版（ビルドの日時。更新が反映されたかを確かめる）。区画「ヘルプ・版」の小見出し ----
 function setAbout() {
-  return h('section', { class: 'card', 'data-section': 'about' }, h('h2', {}, 'アプリの版'),
+  return h('section', { class: 'set-sub', 'data-section': 'about' }, h('h3', {}, 'アプリの版'),
     h('div', { class: 'ver', 'data-role': 'version' }, `版 ${APP_VERSION}`));
 }
 
 const SET_HELP = [
-  ['画面', ['ホーム：今週・来週のイベント、今日の1件、去年の今ごろ', '月：カレンダーと週ごとの一覧。行を押すと詳細を開き、実日付とメモを書く',
-    '銘柄：狙っている銘柄の価格帯・株価・メモ。行を押すと詳細を開く',
-    'ルール・格言：追加・編集・削除。きっかけを押すと元の記録を開く', '振り返り：年の総括と月ごとの振り返り', '検索：すべての年の定例・メモ・振り返り・ルール・銘柄を文字で探す']],
+  ['画面', ['ホーム：お知らせ（価格帯に入った銘柄・来年の日程が未入力。該当があるときだけ。押すと一覧を開く）、今日の1件、今週・来週のイベント、去年の今ごろ',
+    '月：カレンダーと週ごとの一覧。行を押すと詳細を開き、実日付とメモを書く。末尾に今月の振り返り',
+    '振り返り：月のページの上の「年の振り返り」で、年の総括と12か月分を並べて開く（12月は末尾の「年の総括を書く」からも）',
+    '銘柄：狙っている銘柄の価格帯・株価・メモ。行を押すと詳細を開く。優先度・損切り・利確・取得単価・狙う理由・タグは詳細の「詳しく」で開く',
+    'ルール・格言：追加・編集・削除。きっかけを押すと元の記録を開く',
+    '検索：スマホは上の虫めがね、PC は左の「検索」。すべての年の定例・メモ・振り返り・ルール・銘柄を文字で探す',
+    '設定：保存先／イベント管理（定例・カテゴリ・実日付・祝日）／書き出し／ヘルプ・版']],
   ['銘柄', ['狙う価格帯（下限・上限）と今の株価は手で書く（自動では取らない）。株価を書き換えると書いた日が今日になる',
     '距離：価格帯の中はピンクの「価格帯の中」、上なら「あと n%」（その分下がれば価格帯）、下なら「下限より n% 下」',
-    '保有中は取得単価からの損益。損切りの目安に達したらピンク、利確の目安に達したらターコイズ',
+    '保有中は取得単価からの損益（詳細では「詳しく」の中）。損切りの目安に達したらピンク、利確の目安に達したらターコイズ',
     '株価を書いてから7日より古いと、日付の代わりに「n日前」を薄い文字で出す',
     '次の決算発表日と権利付最終日（権利確定月の月末の2営業日前）がホームと月のカレンダーに出る（見送りは出さない）',
     'メモに株価を書くと、銘柄の今の株価と日付も書き換える（メモの日付が、銘柄の株価を書いた日と同じか新しいとき）']],
   ['保存', ['入力が止まって1.5秒後、または欄を離れたときに保存', '保存できないときは上に「未保存 n件」。回線が戻るか、鍵を入れ直して再試行',
     '別の端末と同時に書いた分は統合し、「別の端末の内容と統合した」を出す']],
-  ['新しい年の準備', ['規則で決まるイベントの日付は自動で出る', '公表日程（FOMC・日銀会合など）は毎年12月に「実日付の入力一覧」で来年分を入れる',
-    '12月のホームに「来年の日程が未入力 n件」が出る']],
+  ['新しい年の準備', ['規則で決まるイベントの日付は自動で出る', '公表日程（FOMC・日銀会合など）は毎年12月に設定の「イベント管理」の「実日付の入力一覧」で来年分を入れる',
+    '12月のホームに「来年の日程が未入力 n件」が出る（押すと来年の実日付の入力一覧）']],
   ['定例の管理', ['定例は削除せず廃止にする。廃止した定例は記録のある年にだけ出る', '月・週を変えると、その定例への記録も一緒に動く']],
   ['入力欄の色', ['白：自分で書く欄', '淡いターコイズ：定例から来た値', '灰：自動で計算した値']],
   ['書き出し', ['JSON：全データの控え', 'CSV：Excel で見る用（イベント・ルール格言・振り返り・銘柄・銘柄のメモ）']],
 ];
 
 function setHelp() {
-  return h('section', { class: 'card', 'data-section': 'help' }, h('h2', {}, 'ヘルプ'),
+  return h('section', { class: 'set-sub', 'data-section': 'help' }, h('h3', {}, 'ヘルプ'),
     h('div', { class: 'help', 'data-role': 'help' }, SET_HELP.map(([head, lines]) =>
       h('div', { class: 'help-g' }, h('div', { class: 'help-h' }, `■ ${head}`), lines.map(l => h('div', { class: 'help-i' }, `・${l}`))))));
 }
@@ -3017,6 +3050,9 @@ function week0Of(w) {
 // ・一覧：状態の切り替え（見張り中＝監視中と保有中／保有中／見送り／すべて）・タグ・文字で絞る。PC は表、スマホはカード
 //   並びは sortStocks（帯の中 → 距離の近い順 → 優先度 → コード）。帯の中の銘柄は★★★の行と同じ淡いピンク地＋左のピンクの線
 // ・詳細：PC は一覧の右、スマホは全画面。各欄は打つたびに保存（欄を離れたらすぐ保存を試みる）。計算した値はグレーの欄
+//   普段出す欄：コード・銘柄名・状態・狙う価格帯と距離・今の株価と書いた日・予定（決算発表日・権利確定月）・メモ。
+//   ほかの欄（優先度・損切り・利確・取得単価と損益・狙う理由・タグ）は「詳しく」の折りたたみの中（初めは閉じる。
+//   開いた状態は開いているあいだだけ覚える＝描き直しても閉じない。閉じていても欄は残すので値は消えない）
 // ・メモ：追加すると years/<今日の年>.json の stockNotes に入る。株価を書いたら銘柄の株価・日付も書き換える（メモの日付が、銘柄の株価を書いた日と同じか新しいときだけ）
 // ・削除は deleted: true（メモは残すが、どの画面にも出さない）
 
@@ -3034,6 +3070,7 @@ const stockFilter = { status: 'active', tag: '', q: '' };
 let stockState = null;
 let stockPushed = false;    // 詳細・追加をこの画面から開いた（閉じるときは履歴を1つ戻す）
 let stockEditNote = '';     // 編集中のメモの id
+let stockMoreOpen = false;  // 詳細の「詳しく」を開いている（開いているあいだだけ覚える。端末には残さない）
 
 function stockHash(p = {}) {
   const q = new URLSearchParams();
@@ -3201,22 +3238,31 @@ function stocksPriceDate(ctx, s) {
   return h('span', { class: 'sk-pdate', 'data-role': 'price-date' }, fmtMd(s.priceDate).replace(/\(.\)$/, ''));
 }
 
-// 距離・損益の文字。保有中で取得単価があれば損益（損切りはピンクの注意、利確はターコイズの完了の色）
+// 距離・損益の文字（一覧）。保有中で取得単価があれば損益（損切りはピンクの注意、利確はターコイズの完了の色）
 // 見送りは出さない（一覧も詳細も空。帯の中のピンクの印も付けない）
 function stockDistance(s) {
   if (s.status === 'pass') return [];
-  const z = stockZone(s);
-  const out = [];
+  const pnl = stocksPnlEl(s);
+  return [pnl, stocksZoneEl(s, !!pnl)].filter(Boolean);
+}
+
+// 損益のピル（保有中で取得単価と株価があるときだけ。無ければ null）
+function stocksPnlEl(s) {
   const hs = s.status === 'hold' ? holdState(s) : null;
-  if (hs && hs.pnlPct !== null) {
-    const sign = hs.pnlPct > 0 && fmtPct(hs.pnlPct) !== '0.0%' ? '+' : '';
-    const hit = hs.hit === 'stop' ? '・損切り' : hs.hit === 'take' ? '・利確' : '';
-    out.push(h('span', { class: `sk-pnl${hs.hit ? ` ${hs.hit}` : ''}`, 'data-role': 'pnl' }, `${sign}${fmtPct(hs.pnlPct)}${hit}`));
-  }
-  if (z.kind === 'in') out.push(h('span', { class: 'sk-zone in', 'data-role': 'zone' }, '価格帯の中'));
-  else if (!out.length && z.kind === 'above') out.push(h('span', { class: 'sk-zone', 'data-role': 'zone' }, `あと ${fmtPct(z.pct)}`));
-  else if (!out.length && z.kind === 'below') out.push(h('span', { class: 'sk-zone', 'data-role': 'zone' }, `下限より ${fmtPct(z.pct)} 下`));
-  return out;
+  if (!hs || hs.pnlPct === null) return null;
+  const sign = hs.pnlPct > 0 && fmtPct(hs.pnlPct) !== '0.0%' ? '+' : '';
+  const hit = hs.hit === 'stop' ? '・損切り' : hs.hit === 'take' ? '・利確' : '';
+  return h('span', { class: `sk-pnl${hs.hit ? ` ${hs.hit}` : ''}`, 'data-role': 'pnl' }, `${sign}${fmtPct(hs.pnlPct)}${hit}`);
+}
+
+// 距離のピル。onlyIn なら「価格帯の中」だけ（一覧で損益を出す行は、上・下の距離を出さない）
+function stocksZoneEl(s, onlyIn) {
+  const z = stockZone(s);
+  if (z.kind === 'in') return h('span', { class: 'sk-zone in', 'data-role': 'zone' }, '価格帯の中');
+  if (onlyIn) return null;
+  if (z.kind === 'above') return h('span', { class: 'sk-zone', 'data-role': 'zone' }, `あと ${fmtPct(z.pct)}`);
+  if (z.kind === 'below') return h('span', { class: 'sk-zone', 'data-role': 'zone' }, `下限より ${fmtPct(z.pct)} 下`);
+  return null;
 }
 
 const stocksStatusPill = s => h('span', { class: `sk-st ${s.status}`, 'data-role': 'status' }, STOCK_STATUS_NAME[s.status] || s.status);
@@ -3406,10 +3452,11 @@ function stocksDetail(st, s0) {
   const cost = priceField('costPrice', '取得単価（円）');
   const price = priceField('price', '今の株価（円）', v => ({ priceDate: v === null ? '' : ctx.today }));
 
-  // 計算した値（グレー）
+  // 計算した値（グレー）。距離は普段の欄、損益は「詳しく」の中（保有中だけ。取得単価と並べる）
   const pdate = h('div', { class: 'fld auto', 'data-ref': 'priceDate' });
   const dist = h('div', { class: 'fld auto', 'data-ref': 'distance' });
-  const costWrap = h('div', { class: 'sk-cost' }, cost.wrap);
+  const pnl = h('div', { class: 'fld auto', 'data-ref': 'pnl' });
+  const costWrap = h('div', { class: 'd-grid sk-cost' }, cost.wrap, field('損益', pnl));
   // 見出し・外部リンクはコード・銘柄名を直したら書き換える
   const title = h('span', {});
   const kabutan = h('a', { class: 'btn small', 'data-role': 'ext-link', target: '_blank', rel: 'noopener noreferrer' }, '株探');
@@ -3418,7 +3465,9 @@ function stocksDetail(st, s0) {
     const s = cur();
     const age = priceAge(s, ctx.today);
     pdate.textContent = s.priceDate ? `${s.priceDate.replaceAll('-', '/')}${age !== null && age > 0 ? `（${age}日前）` : ''}` : '';
-    clear(dist).append(...stockDistance(s));
+    const pass = s.status === 'pass';   // 見送りは距離・損益を出さない
+    clear(dist).append(...[pass ? null : stocksZoneEl(s, false)].filter(Boolean));
+    clear(pnl).append(...[pass ? null : stocksPnlEl(s)].filter(Boolean));
     costWrap.hidden = s.status !== 'hold';
     rangeHint.hidden = !rangeBad();
     low.paint();
@@ -3466,26 +3515,42 @@ function stocksDetail(st, s0) {
 
   const ext = h('div', { class: 'sk-ext' }, kabutan, yahoo);
 
+  // 「詳しく」：中の欄は閉じていても DOM に残す（hidden で隠すだけ）。打つたびに保存・計算の書き直しは開閉と関係なく同じ
+  const more = h('div', { class: 'sk-more-body', 'data-role': 'stock-more-body', id: `sk-more-${id}`, hidden: !stockMoreOpen },
+    h('section', { class: 'd-sec' },
+      h('div', { class: 'fl' }, h('span', { class: 'fl-cap' }, '優先度'), priority)),
+    h('section', { class: 'd-sec' },
+      h('h3', {}, '損切り・利確'),
+      h('div', { class: 'd-grid' }, stop.wrap, take.wrap),
+      costWrap),
+    h('section', { class: 'd-sec' },
+      field('狙う理由', reason),
+      field('タグ（空白・読点・カンマで区切る）', tags.el)));
+  const moreText = open => `${open ? '▾' : '▸'} 詳しく`;
+  const moreBtn = h('button', { type: 'button', class: 'sk-more', 'data-role': 'stock-more', 'aria-expanded': String(stockMoreOpen),
+    'aria-controls': `sk-more-${id}`, onclick: () => {
+      stockMoreOpen = more.hidden;
+      more.hidden = !stockMoreOpen;
+      moreBtn.textContent = moreText(stockMoreOpen);
+      moreBtn.setAttribute('aria-expanded', String(stockMoreOpen));
+    } }, moreText(stockMoreOpen));
+
   const panel = h('div', { class: 'd-panel sk-detail', 'data-role': 'stock-detail', 'data-id': id },
     stocksHead(ctx, title, () => stocksClose(st)),
     ext,
     h('section', { class: 'd-sec' },
       h('div', { class: 'd-grid' }, codeF.wrap, nameF.wrap),
-      h('div', { class: 'fl' }, h('span', { class: 'fl-cap' }, '状態'), status),
-      h('div', { class: 'fl' }, h('span', { class: 'fl-cap' }, '優先度'), priority)),
+      h('div', { class: 'fl' }, h('span', { class: 'fl-cap' }, '状態'), status)),
     h('section', { class: 'd-sec' },
       h('h3', {}, '価格'),
-      h('div', { class: 'd-grid' }, low.wrap, high.wrap, rangeHint, stop.wrap, take.wrap),
-      costWrap,
+      h('div', { class: 'd-grid' }, low.wrap, high.wrap, rangeHint),
       h('div', { class: 'd-grid' }, price.wrap, field('株価を書いた日', pdate)),
-      field('距離・損益', dist)),
-    h('section', { class: 'd-sec' },
-      field('狙う理由', reason),
-      field('タグ（空白・読点・カンマで区切る）', tags.el)),
+      field('距離', dist)),
     h('section', { class: 'd-sec' },
       h('h3', {}, '予定'),
       field('次の決算発表日', earn),
       h('div', { class: 'fl' }, h('span', { class: 'fl-cap' }, '権利確定月（月末の2営業日前が権利付最終日）'), months)),
+    h('div', { class: 'sk-more-wrap' }, moreBtn, more),
     h('section', { class: 'd-sec' },
       h('h3', {}, 'メモ'),
       stocksNoteForm(st, id, cur, { price, syncAuto, drawNotes }),
@@ -3714,7 +3779,9 @@ function stockEvIcon() {
 // ・カレンダー：日曜始まり。PC はマスにイベント名（★★★は太字、入りきらない分は「他 n件」）、スマホは★★★の件数の印だけ
 //   時期だけの物はカレンダーの上に帯、日付の無い物はカレンダーの下。日を押すとその日の一覧をカレンダーの下に出す
 // ・週ごとの一覧：PC はエクセルの列の表、スマホはカード。各週に「臨時イベントを追加」
-// ・詳細は PC は一覧の右、スマホは全画面（view-detail.js）。末尾に今月の振り返り
+// ・詳細は PC は一覧の右、スマホは全画面（view-detail.js）。末尾に今月の振り返り（12月はその下に「年の総括を書く」→ #/reviews/<年>?m=0）
+// ・上部の「年の振り返り」で、その年の総括と 12か月分を並べた画面（#/reviews/<年>）を開く
+// ・?rv=1（検索の結果）：今月の振り返りの欄まで送り、フォーカスする（場所が替わって描いたときだけ）
 // ・銘柄の予定（決算・権利付最終日）もカレンダーのマスと週ごとの一覧に重ねる（折れ線の印。カテゴリは「銘柄」、影響・メモは空）。
 //   押すと銘柄の詳細。「他 n件」・★★★の印・重要度の絞り込みは銘柄の優先度で1件として数える。カテゴリで絞ると出ない
 
@@ -3734,6 +3801,7 @@ function monthHash(y, m, p = {}) {
   if (p.add) q.set('add', String(p.add));
   if (p.date) q.set('date', p.date);
   if (p.w) q.set('w', String(p.w));
+  if (p.rv) q.set('rv', '1');
   const s = q.toString();
   return `#/month/${y}/${m}${s ? `?${s}` : ''}`;
 }
@@ -3761,6 +3829,16 @@ function renderMonth(ctx, el, route) {
       wk.scrollIntoView({ block: 'start' });
     }
   }
+  if (ctx.fresh !== false) monthFocusReview(st);
+}
+
+// ?rv=1 なら今月の振り返りの欄へ送ってフォーカスする（月ページを描いたときだけ。詳細を閉じて ?rv=1 に戻ったときは送らない）
+function monthFocusReview(st) {
+  if (!st.route.params.get('rv')) return;
+  const ta = st.body.querySelector('[data-role="month-review"]');
+  if (!ta) return;
+  ta.scrollIntoView({ block: 'center' });
+  ta.focus({ preventScroll: true });
 }
 
 // ?w= で開いたあいだは週ごとの一覧（kc.view は書き換えない）
@@ -3814,7 +3892,8 @@ function monthHead(st) {
       monthFilter.categoryId = e.target.value;
       monthDrawBody(st);
     } }, h('option', { value: '' }, 'すべてのカテゴリ'), cats.map(c => h('option', { value: c.id }, c.name)));
-  return h('div', { class: 'm-head', 'data-role': 'month-head' }, yearSel, months, toggle, h('div', { class: 'm-filters' }, imp, cat));
+  const review = h('a', { class: 'btn small m-yr', 'data-role': 'open-reviews', href: `#/reviews/${y}` }, icon('reviews'), '年の振り返り');
+  return h('div', { class: 'm-head', 'data-role': 'month-head' }, yearSel, months, toggle, h('div', { class: 'm-filters' }, imp, cat), review);
 }
 
 function monthPass(i) {
@@ -4059,7 +4138,8 @@ function monthReview(st) {
   });
   ta.addEventListener('input', () => ctx.edit(`years/${y}.json`, 'reviews', { id, month: m, text: ta.value, deleted: false }, `${y}年${m}月 振り返りを更新`));
   ta.addEventListener('change', () => ctx.sync.flush());
-  return h('section', { class: 'card m-review' }, h('h3', {}, '今月の振り返り'), ta);
+  return h('section', { class: 'card m-review' }, h('h3', {}, '今月の振り返り'), ta,
+    m === 12 ? h('div', { class: 'btns' }, h('a', { class: 'btn', 'data-role': 'year-summary', href: `#/reviews/${y}?m=0` }, '年の総括を書く', icon('arrow'))) : null);
 }
 
 // ---- ui/view-notes.js ----
@@ -4229,10 +4309,10 @@ function notesAddForm(ctx, kind, K, onClose) {
 // ホーム（設計書 8.2、見た目はデザイン刷新 §10）。#/home
 // ・今週は今日を含む日曜〜土曜、来週はその次の7日（月・年をまたいでよい。2026-12-14 ユーザー指示）
 // ・見出しは「YYYY年 M/D〜M/D」（今週の範囲。年は始まりの日の年）
-// ・数字のタイル：今週のイベント件数・今週と来週の★★★の件数（押すと今月の月ページ。どちらも銘柄の予定を含む＝下の一覧の行の数。
-//   ★★★は今週・来週の両方に出る物（時期だけ・日付の無い物）を1件と数える）、
-//   価格帯に入った銘柄の件数（押すと銘柄の一覧。絞り込みを初めの形に戻す）。
-//   12月は来年の公表日程が未入力なら「来年の日程が未入力 n件」のタイル（淡いピンク）を足し、実日付の入力一覧（設定）へ案内する
+// ・お知らせ（今日の1件の上。該当があるときだけ1行ずつ。無ければ何も出さない）：
+//   「狙う価格帯に入った銘柄 n件」（押すと銘柄の一覧。絞り込みを初めの形に戻す）、
+//   12月で来年の公表日程が未入力なら「来年の日程が未入力 n件」（押すと設定の実日付の入力一覧を来年で開く）。
+//   どちらも淡いピンク地＋濃いピンクの文字＋左のピンクの線（注目・注意。塗りの赤は使わない）
 // ・今日の1件：ルール・格言（本文が空の物は除く）から日付で決まる1件。「次へ」で送る（開いているあいだだけ）
 // ・今週・来週：その範囲にかかる項目（日付がその範囲にある・時期がかかる・日付の無い物は置いた週の区切り 1〜7／8〜14／15〜21／22〜月末がかかる）。
 //   見出しの右に「M/D(曜)〜M/D(曜)」（今日と違う年なら頭に「YYYY年 」）。
@@ -4254,7 +4334,7 @@ let homeDailyOffset = 0;   // 「次へ」で送った数。日が替われば 0
 const homeImp = i => Number(i.importance) || 0;
 
 function renderHome(ctx, el) {
-  const cw = currentWeek(ctx.today);   // 月の中の区切りの週（タイルの行き先・去年の今ごろ・メモを書く）
+  const cw = currentWeek(ctx.today);   // 月の中の区切りの週（去年の今ごろ・メモを書く・来年の日程のお知らせ）
   const tw = calWeek(ctx.today);       // 今週：今日を含む日曜〜土曜
   const nw = nextCalWeek(tw);
   const cal = ctx.cal();
@@ -4262,7 +4342,7 @@ function renderHome(ctx, el) {
   const thisItems = homeWithStocks(ctx, tw, rangeItems(ctx.db, tw.from, tw.to, cal));
   const nextItems = homeWithStocks(ctx, nw, rangeItems(ctx.db, nw.from, nw.to, cal));
   el.appendChild(h('div', { class: 'stack home' },
-    homeTiles(ctx, cw, thisItems, nextItems),
+    homeNotices(ctx, cw),
     homeDaily(ctx),
     h('div', { class: 'h-weeks' },
       homeWeek(ctx, '今週', tw, thisItems, 'this-week'), homeWeek(ctx, '来週', nw, nextItems, 'next-week')),
@@ -4285,25 +4365,18 @@ function homeWithStocks(ctx, { from, to }, items) {
   return years.flatMap(y => stockMergeItems(items.filter(i => i.year === y), sitems.filter(s => s.year === y)));
 }
 
-// 数字のタイル。未入力の日程は 12月に1件以上あるときだけ（今までの注意のお知らせの代わり）
-function homeTiles(ctx, cw, thisItems, nextItems) {
-  const month = monthHash(cw.year, cw.month);
-  // 見出しは折り返してよい所で分けて渡す（スマホの狭いタイルで語の途中で折れない）
-  const tile = (role, label, n, href, pink, onclick) => h('a', { class: pink ? 'h-tile pink' : 'h-tile', 'data-role': role, href, onclick },
-    h('span', { class: 'h-tile-k' }, label.map(c => (typeof c === 'string' ? h('span', { class: 'h-k' }, c) : c))),
-    h('span', { class: 'h-tile-v' }, String(n), h('small', {}, '件')));
-  // 今週と来週の両方に出る物（時期だけ・日付の無い物）は1件と数える
-  const top = new Set(thisItems.concat(nextItems).filter(i => homeImp(i) >= 3).map(i => `${i.year}:${i.key}`)).size;
-  const tiles = [
-    tile('tile-week', ['今週の', 'イベント'], thisItems.length, month, false),
-    tile('tile-top', ['今週・来週の', h('span', { class: 'h-k h-star' }, '★★★')], top, month, false),
-    tile('tile-stocks', ['価格帯に', '入った銘柄'], stockInCount(ctx), stockHash(), false, stockResetFilter),
-  ];
+// お知らせ：該当がある物だけ1行ずつ。1つも無ければ null（何も出さない）
+function homeNotices(ctx, cw) {
+  const note = (role, label, n, href, onclick) => h('a', { class: 'h-notice', 'data-role': role, href, onclick },
+    h('span', { class: 'h-notice-t' }, label, ' ', h('b', { class: 'h-notice-n' }, `${n}件`)), icon('arrow'));
+  const list = [];
+  const inN = stockInCount(ctx);
+  if (inN > 0) list.push(note('notice-stocks', '狙う価格帯に入った銘柄', inN, stockHash(), stockResetFilter));
   if (cw.month === 12) {
     const n = unscheduledCount(ctx.db, cw.year + 1);
-    if (n > 0) tiles.push(tile('unscheduled', ['来年の日程が', '未入力'], n, `#/settings?sec=schedule&year=${cw.year + 1}`, true));
+    if (n > 0) list.push(note('notice-unscheduled', '来年の日程が未入力', n, `#/settings?sec=schedule&year=${cw.year + 1}`));
   }
-  return h('div', { class: tiles.length > 3 ? 'h-tiles n4' : 'h-tiles' }, tiles);
+  return list.length ? h('div', { class: 'h-notices', 'data-role': 'notices' }, list) : null;
 }
 
 // 今日の1件の文字の大きさ：短い文は大きく、長い文・複数行は段階的に下げる（下限 20px は CSS）
@@ -4417,6 +4490,7 @@ function homeLastYear(ctx, cw, cal) {
 
 // ---- ui/view-reviews.js ----
 // 振り返り（設計書 8.5）。#/reviews/<年>（?m=<月> でその欄へ。0 は年の総括）
+// 月のページの「年の振り返り」から開く下の画面（ナビには置かない）。先頭の「月に戻る」はその年の今月（過去の年なら12月）の月ページ
 // 年の総括（rv-00）と 1〜12月（rv-01〜rv-12）の欄を縦に並べ、その場で直す（打つたびに保存、欄を離れたらすぐ保存を試みる）
 
 
@@ -4447,7 +4521,8 @@ function renderReviews(ctx, el, route) {
     return h('section', { class: 'card r-sec', 'data-sec': m }, h('h2', {}, name), ta);
   };
   const secs = Array.from({ length: 13 }, (_, m) => box(m));
-  el.appendChild(h('div', { class: 'stack reviews' }, h('div', { class: 'r-head' }, yearSel), secs));
+  const back = h('a', { class: 'btn small', 'data-role': 'back-month', href: `#/month/${y}/${y < ty ? 12 : parseYmd(ctx.today).m}` }, '月に戻る');
+  el.appendChild(h('div', { class: 'stack reviews' }, h('div', { class: 'r-head' }, back, yearSel), secs));
   const want = Number(route.params.get('m'));
   if (route.params.has('m') && Number.isInteger(want) && want >= 0 && want <= 12) {
     secs[want].classList.add('sel');
@@ -4458,7 +4533,8 @@ function renderReviews(ctx, el, route) {
 // ---- ui/view-search.js ----
 // 検索（設計書 8.6）。#/search
 // ・文字で全文検索（searchAll）。絞り込みは年・重要度・カテゴリ・種類。打つたびに探し直す
-// ・結果を押すと該当する画面を開く：定例・記録・臨時 → 月ページの詳細、振り返り → 振り返りのその欄、ルール・格言 → その1件に印、
+// ・結果を押すと該当する画面を開く：定例・記録・臨時 → 月ページの詳細、月の振り返り → 月ページのその月の「今月の振り返り」の欄（?rv=1）、
+//   年の総括 → 振り返りの画面の総括の欄（#/reviews/<年>?m=0）、ルール・格言 → その1件に印、
 //   銘柄・銘柄のメモ → 銘柄の詳細（種類「銘柄」は銘柄とメモの両方）
 // ・問い合わせと絞り込みは開いているあいだだけ覚える（戻ったとき結果が残る）
 
@@ -4516,7 +4592,7 @@ function renderSearch(ctx, el) {
 
 // 定例の結果は年を持たないので、今年（無ければ記録のある新しい年）の位置で開く
 function findHref(ctx, r, cal, places) {
-  if (r.type === 'review') return `#/reviews/${r.year}?m=${r.month}`;
+  if (r.type === 'review') return r.month ? monthHash(r.year, r.month, { rv: 1 }) : `#/reviews/${r.year}?m=0`;
   if (r.type === 'stock' || r.type === 'stockNote') return stockHash({ s: r.stockId });
   if (r.type === 'note') {
     const n = ctx.db.master.notes.find(x => x.id === r.noteId);
@@ -4550,6 +4626,8 @@ function findResult(ctx, r, cal, places) {
 // ---- ui/app.js ----
 // 画面の起動と骨組み（ナビ・保存の状態・場所の切り替え）。build.js の FILES で常に最後に置く
 // 場所はハッシュ：#/home、#/month/<年>/<月>（詳細は ?d=<itemKey>）、#/stocks（詳細は ?s=<id>）、#/notes/rule|proverb、#/reviews/<年>、#/search、#/settings
+// ナビ：PC の左は ホーム・月・銘柄・ルール格言・検索・設定。スマホは下のタブ4つ（ホーム・月・銘柄・ルール）＋ヘッダーの右に検索と設定。
+// 振り返り（#/reviews/<年>）は月のページから開く下の画面（古いブックマークのためにアドレスは残す）
 // 端末の設定 kc.settings ＝ { mode: 'github'|'local', owner, repo, token }、表示の好み kc.view ＝ 'calendar'|'list'
 // 今日は画面が前面に戻ったときと 60 秒ごとに計算し直し、日付が替わっていたら描き直す（入力中は欄を離れてから）
 // 確認用（URL に ?today=YYYY-MM-DD があるときだけ）：今日をその日付に固定する。window.__kc（sync を読む・時計を進める）と window.__kcTestStore（保存先の差し替え）
@@ -4586,15 +4664,18 @@ let appFixedToday = appYmdOrNull(APP_QUERY.get('today'));   // 確認用：?toda
 const appReadToday = () => appFixedToday || jstToday(new Date());
 let appToday = appReadToday();
 
+// tab：スマホの下のタブに出す（4つ）。ほかの2つ（検索・設定）はスマホではヘッダーの右。
+// 振り返りはナビに置かない（月のページの「年の振り返り」から開く。#/reviews/<年> を開いているあいだは「月」を選択中にする）
 const APP_NAV = [
-  { key: 'home', pc: 'ホーム', sp: 'ホーム' },
-  { key: 'month', pc: '月', sp: '月' },
-  { key: 'stocks', pc: '銘柄', sp: '銘柄' },
-  { key: 'notes', pc: 'ルール・格言', sp: 'ルール' },
-  { key: 'reviews', pc: '振り返り', sp: '振返' },
+  { key: 'home', pc: 'ホーム', sp: 'ホーム', tab: true },
+  { key: 'month', pc: '月', sp: '月', tab: true },
+  { key: 'stocks', pc: '銘柄', sp: '銘柄', tab: true },
+  { key: 'notes', pc: 'ルール・格言', sp: 'ルール', tab: true },
   { key: 'search', pc: '検索', sp: '検索' },
   { key: 'settings', pc: '設定', sp: '設定' },
 ];
+// 場所の名前 → 選択中にするナビ
+const APP_NAV_OF = { reviews: 'month' };
 // 画面：{ render(ctx, el, route), update?(ctx, el, route) → 同じ画面の中で済ませたら true }
 const APP_VIEWS = {
   home: { render: renderHome },
@@ -4608,7 +4689,7 @@ const APP_VIEWS = {
 
 function appNavHref(key) {
   const { y, m } = parseYmd(appToday);
-  return { home: '#/home', month: `#/month/${y}/${m}`, stocks: '#/stocks', notes: '#/notes/rule', reviews: `#/reviews/${y}`,
+  return { home: '#/home', month: `#/month/${y}/${m}`, stocks: '#/stocks', notes: '#/notes/rule',
     search: '#/search', settings: '#/settings' }[key];
 }
 
@@ -4790,7 +4871,7 @@ const appCtx = {
   clearToken: appClearToken,
 };
 
-// 骨組み：PC は左のナビ（ロゴ・線画のアイコン付き）、スマホは上のヘッダー（右に設定）と下の浮いたタブ6つ。
+// 骨組み：PC は左のナビ（ロゴ・線画のアイコン付き）、スマホは上のヘッダー（右に検索の虫めがね・設定）と下の浮いたタブ4つ。
 // ヘッダーは見出しの上に今日の日付（描くたびに直す＝日付が替わっても追う）
 function appBuildChrome() {
   const pc = APP_PC_MQ.matches;
@@ -4800,7 +4881,7 @@ function appBuildChrome() {
   const state = h('span', { class: 'save-state', 'data-role': 'save-state', 'aria-live': 'polite' });
   const alerts = h('div', { class: 'alerts', 'data-role': 'alerts' });
   const main = h('main', { class: 'view' });
-  const settingsNav = APP_NAV.find(n => n.key === 'settings');
+  const nav = key => APP_NAV.find(n => n.key === key);
   const link = (n, label, withIcon) => h('a', { href: appNavHref(n.key), 'data-nav': n.key }, withIcon ? icon(n.key) : null, label);
   clear(appRoot);
   if (pc) {
@@ -4809,10 +4890,12 @@ function appBuildChrome() {
         h('nav', { class: 'sb-nav', 'aria-label': '画面' }, APP_NAV.map(n => link(n, n.pc, true)))),
       h('div', { class: 'body' }, h('header', { class: 'top' }, head, state), alerts, main)));
   } else {
+    // 検索は虫めがねだけ（名前は aria-label・title）。ヘッダーの幅を食わない
+    const search = h('a', { href: appNavHref('search'), 'data-nav': 'search', class: 'top-search', 'aria-label': '検索', title: '検索' }, icon('search'));
     appRoot.appendChild(h('div', { class: 'shell sp' },
-      h('header', { class: 'top' }, head, state, link(settingsNav, settingsNav.sp, false)),
+      h('header', { class: 'top' }, head, state, search, link(nav('settings'), nav('settings').sp, false)),
       alerts, main,
-      h('nav', { class: 'tabbar', 'aria-label': '画面' }, APP_NAV.filter(n => n !== settingsNav).map(n => link(n, n.sp, true)))));
+      h('nav', { class: 'tabbar', 'aria-label': '画面' }, APP_NAV.filter(n => n.tab).map(n => link(n, n.sp, true)))));
   }
   appEls = { day, title, state, alerts, main };
   appAlertKey = '';
@@ -4828,8 +4911,9 @@ function appRenderView(force = true, fresh = true) {
   const route = parseRoute(location.hash);
   appCtx.fresh = fresh;
   appEls.day.textContent = fmtDayLong(appToday);
+  const navKey = APP_NAV_OF[route.name] || route.name;
   for (const a of appRoot.querySelectorAll('[data-nav]')) {
-    if (a.dataset.nav === route.name) a.setAttribute('aria-current', 'page');
+    if (a.dataset.nav === navKey) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
   const view = APP_VIEWS[route.name] || APP_VIEWS.home;

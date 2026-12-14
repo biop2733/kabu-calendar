@@ -1,6 +1,7 @@
 // 検索（設計書 8.6）。#/search
 // ・文字で全文検索（searchAll）。絞り込みは年・重要度・カテゴリ・種類。打つたびに探し直す
-// ・結果を押すと該当する画面を開く：定例・記録・臨時 → 月ページの詳細、振り返り → 振り返りのその欄、ルール・格言 → その1件に印、
+// ・結果を押すと該当する画面を開く：定例・記録・臨時 → 月ページの詳細、月の振り返り → 月ページのその月の「今月の振り返り」の欄（?rv=1）、
+//   年の総括 → 振り返りの画面の総括の欄（#/reviews/<年>?m=0）、ルール・格言 → その1件に印、
 //   銘柄・銘柄のメモ → 銘柄の詳細（種類「銘柄」は銘柄とメモの両方）
 // ・問い合わせと絞り込みは開いているあいだだけ覚える（戻ったとき結果が残る）
 import { h, clear } from './dom.js';
@@ -58,7 +59,7 @@ export function renderSearch(ctx, el) {
 
 // 定例の結果は年を持たないので、今年（無ければ記録のある新しい年）の位置で開く
 function findHref(ctx, r, cal, places) {
-  if (r.type === 'review') return `#/reviews/${r.year}?m=${r.month}`;
+  if (r.type === 'review') return r.month ? monthHash(r.year, r.month, { rv: 1 }) : `#/reviews/${r.year}?m=0`;
   if (r.type === 'stock' || r.type === 'stockNote') return stockHash({ s: r.stockId });
   if (r.type === 'note') {
     const n = ctx.db.master.notes.find(x => x.id === r.noteId);

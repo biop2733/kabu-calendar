@@ -2,6 +2,9 @@
 // ・一覧：状態の切り替え（見張り中＝監視中と保有中／保有中／見送り／すべて）・タグ・文字で絞る。PC は表、スマホはカード
 //   並びは sortStocks（帯の中 → 距離の近い順 → 優先度 → コード）。帯の中の銘柄は★★★の行と同じ淡いピンク地＋左のピンクの線
 // ・詳細：PC は一覧の右、スマホは全画面。各欄は打つたびに保存（欄を離れたらすぐ保存を試みる）。計算した値はグレーの欄
+//   普段出す欄：コード・銘柄名・状態・狙う価格帯と距離・今の株価と書いた日・予定（決算発表日・権利確定月）・メモ。
+//   ほかの欄（優先度・損切り・利確・取得単価と損益・狙う理由・タグ）は「詳しく」の折りたたみの中（初めは閉じる。
+//   開いた状態は開いているあいだだけ覚える＝描き直しても閉じない。閉じていても欄は残すので値は消えない）
 // ・メモ：追加すると years/<今日の年>.json の stockNotes に入る。株価を書いたら銘柄の株価・日付も書き換える（メモの日付が、銘柄の株価を書いた日と同じか新しいときだけ）
 // ・削除は deleted: true（メモは残すが、どの画面にも出さない）
 import { h, clear, fmtMd, stars, uiClone, field, bindValue, icon } from './dom.js';
@@ -19,6 +22,7 @@ const stockFilter = { status: 'active', tag: '', q: '' };
 let stockState = null;
 let stockPushed = false;    // 詳細・追加をこの画面から開いた（閉じるときは履歴を1つ戻す）
 let stockEditNote = '';     // 編集中のメモの id
+let stockMoreOpen = false;  // 詳細の「詳しく」を開いている（開いているあいだだけ覚える。端末には残さない）
 
 export function stockHash(p = {}) {
   const q = new URLSearchParams();
@@ -186,22 +190,31 @@ function stocksPriceDate(ctx, s) {
   return h('span', { class: 'sk-pdate', 'data-role': 'price-date' }, fmtMd(s.priceDate).replace(/\(.\)$/, ''));
 }
 
-// 距離・損益の文字。保有中で取得単価があれば損益（損切りはピンクの注意、利確はターコイズの完了の色）
+// 距離・損益の文字（一覧）。保有中で取得単価があれば損益（損切りはピンクの注意、利確はターコイズの完了の色）
 // 見送りは出さない（一覧も詳細も空。帯の中のピンクの印も付けない）
 export function stockDistance(s) {
   if (s.status === 'pass') return [];
-  const z = stockZone(s);
-  const out = [];
+  const pnl = stocksPnlEl(s);
+  return [pnl, stocksZoneEl(s, !!pnl)].filter(Boolean);
+}
+
+// 損益のピル（保有中で取得単価と株価があるときだけ。無ければ null）
+function stocksPnlEl(s) {
   const hs = s.status === 'hold' ? holdState(s) : null;
-  if (hs && hs.pnlPct !== null) {
-    const sign = hs.pnlPct > 0 && fmtPct(hs.pnlPct) !== '0.0%' ? '+' : '';
-    const hit = hs.hit === 'stop' ? '・損切り' : hs.hit === 'take' ? '・利確' : '';
-    out.push(h('span', { class: `sk-pnl${hs.hit ? ` ${hs.hit}` : ''}`, 'data-role': 'pnl' }, `${sign}${fmtPct(hs.pnlPct)}${hit}`));
-  }
-  if (z.kind === 'in') out.push(h('span', { class: 'sk-zone in', 'data-role': 'zone' }, '価格帯の中'));
-  else if (!out.length && z.kind === 'above') out.push(h('span', { class: 'sk-zone', 'data-role': 'zone' }, `あと ${fmtPct(z.pct)}`));
-  else if (!out.length && z.kind === 'below') out.push(h('span', { class: 'sk-zone', 'data-role': 'zone' }, `下限より ${fmtPct(z.pct)} 下`));
-  return out;
+  if (!hs || hs.pnlPct === null) return null;
+  const sign = hs.pnlPct > 0 && fmtPct(hs.pnlPct) !== '0.0%' ? '+' : '';
+  const hit = hs.hit === 'stop' ? '・損切り' : hs.hit === 'take' ? '・利確' : '';
+  return h('span', { class: `sk-pnl${hs.hit ? ` ${hs.hit}` : ''}`, 'data-role': 'pnl' }, `${sign}${fmtPct(hs.pnlPct)}${hit}`);
+}
+
+// 距離のピル。onlyIn なら「価格帯の中」だけ（一覧で損益を出す行は、上・下の距離を出さない）
+function stocksZoneEl(s, onlyIn) {
+  const z = stockZone(s);
+  if (z.kind === 'in') return h('span', { class: 'sk-zone in', 'data-role': 'zone' }, '価格帯の中');
+  if (onlyIn) return null;
+  if (z.kind === 'above') return h('span', { class: 'sk-zone', 'data-role': 'zone' }, `あと ${fmtPct(z.pct)}`);
+  if (z.kind === 'below') return h('span', { class: 'sk-zone', 'data-role': 'zone' }, `下限より ${fmtPct(z.pct)} 下`);
+  return null;
 }
 
 const stocksStatusPill = s => h('span', { class: `sk-st ${s.status}`, 'data-role': 'status' }, STOCK_STATUS_NAME[s.status] || s.status);
@@ -391,10 +404,11 @@ function stocksDetail(st, s0) {
   const cost = priceField('costPrice', '取得単価（円）');
   const price = priceField('price', '今の株価（円）', v => ({ priceDate: v === null ? '' : ctx.today }));
 
-  // 計算した値（グレー）
+  // 計算した値（グレー）。距離は普段の欄、損益は「詳しく」の中（保有中だけ。取得単価と並べる）
   const pdate = h('div', { class: 'fld auto', 'data-ref': 'priceDate' });
   const dist = h('div', { class: 'fld auto', 'data-ref': 'distance' });
-  const costWrap = h('div', { class: 'sk-cost' }, cost.wrap);
+  const pnl = h('div', { class: 'fld auto', 'data-ref': 'pnl' });
+  const costWrap = h('div', { class: 'd-grid sk-cost' }, cost.wrap, field('損益', pnl));
   // 見出し・外部リンクはコード・銘柄名を直したら書き換える
   const title = h('span', {});
   const kabutan = h('a', { class: 'btn small', 'data-role': 'ext-link', target: '_blank', rel: 'noopener noreferrer' }, '株探');
@@ -403,7 +417,9 @@ function stocksDetail(st, s0) {
     const s = cur();
     const age = priceAge(s, ctx.today);
     pdate.textContent = s.priceDate ? `${s.priceDate.replaceAll('-', '/')}${age !== null && age > 0 ? `（${age}日前）` : ''}` : '';
-    clear(dist).append(...stockDistance(s));
+    const pass = s.status === 'pass';   // 見送りは距離・損益を出さない
+    clear(dist).append(...[pass ? null : stocksZoneEl(s, false)].filter(Boolean));
+    clear(pnl).append(...[pass ? null : stocksPnlEl(s)].filter(Boolean));
     costWrap.hidden = s.status !== 'hold';
     rangeHint.hidden = !rangeBad();
     low.paint();
@@ -451,26 +467,42 @@ function stocksDetail(st, s0) {
 
   const ext = h('div', { class: 'sk-ext' }, kabutan, yahoo);
 
+  // 「詳しく」：中の欄は閉じていても DOM に残す（hidden で隠すだけ）。打つたびに保存・計算の書き直しは開閉と関係なく同じ
+  const more = h('div', { class: 'sk-more-body', 'data-role': 'stock-more-body', id: `sk-more-${id}`, hidden: !stockMoreOpen },
+    h('section', { class: 'd-sec' },
+      h('div', { class: 'fl' }, h('span', { class: 'fl-cap' }, '優先度'), priority)),
+    h('section', { class: 'd-sec' },
+      h('h3', {}, '損切り・利確'),
+      h('div', { class: 'd-grid' }, stop.wrap, take.wrap),
+      costWrap),
+    h('section', { class: 'd-sec' },
+      field('狙う理由', reason),
+      field('タグ（空白・読点・カンマで区切る）', tags.el)));
+  const moreText = open => `${open ? '▾' : '▸'} 詳しく`;
+  const moreBtn = h('button', { type: 'button', class: 'sk-more', 'data-role': 'stock-more', 'aria-expanded': String(stockMoreOpen),
+    'aria-controls': `sk-more-${id}`, onclick: () => {
+      stockMoreOpen = more.hidden;
+      more.hidden = !stockMoreOpen;
+      moreBtn.textContent = moreText(stockMoreOpen);
+      moreBtn.setAttribute('aria-expanded', String(stockMoreOpen));
+    } }, moreText(stockMoreOpen));
+
   const panel = h('div', { class: 'd-panel sk-detail', 'data-role': 'stock-detail', 'data-id': id },
     stocksHead(ctx, title, () => stocksClose(st)),
     ext,
     h('section', { class: 'd-sec' },
       h('div', { class: 'd-grid' }, codeF.wrap, nameF.wrap),
-      h('div', { class: 'fl' }, h('span', { class: 'fl-cap' }, '状態'), status),
-      h('div', { class: 'fl' }, h('span', { class: 'fl-cap' }, '優先度'), priority)),
+      h('div', { class: 'fl' }, h('span', { class: 'fl-cap' }, '状態'), status)),
     h('section', { class: 'd-sec' },
       h('h3', {}, '価格'),
-      h('div', { class: 'd-grid' }, low.wrap, high.wrap, rangeHint, stop.wrap, take.wrap),
-      costWrap,
+      h('div', { class: 'd-grid' }, low.wrap, high.wrap, rangeHint),
       h('div', { class: 'd-grid' }, price.wrap, field('株価を書いた日', pdate)),
-      field('距離・損益', dist)),
-    h('section', { class: 'd-sec' },
-      field('狙う理由', reason),
-      field('タグ（空白・読点・カンマで区切る）', tags.el)),
+      field('距離', dist)),
     h('section', { class: 'd-sec' },
       h('h3', {}, '予定'),
       field('次の決算発表日', earn),
       h('div', { class: 'fl' }, h('span', { class: 'fl-cap' }, '権利確定月（月末の2営業日前が権利付最終日）'), months)),
+    h('div', { class: 'sk-more-wrap' }, moreBtn, more),
     h('section', { class: 'd-sec' },
       h('h3', {}, 'メモ'),
       stocksNoteForm(st, id, cur, { price, syncAuto, drawNotes }),

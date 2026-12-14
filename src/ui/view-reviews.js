@@ -1,4 +1,5 @@
 // 振り返り（設計書 8.5）。#/reviews/<年>（?m=<月> でその欄へ。0 は年の総括）
+// 月のページの「年の振り返り」から開く下の画面（ナビには置かない）。先頭の「月に戻る」はその年の今月（過去の年なら12月）の月ページ
 // 年の総括（rv-00）と 1〜12月（rv-01〜rv-12）の欄を縦に並べ、その場で直す（打つたびに保存、欄を離れたらすぐ保存を試みる）
 import { h, bindValue } from './dom.js';
 import { parseYmd } from '../core/util.js';
@@ -29,7 +30,8 @@ export function renderReviews(ctx, el, route) {
     return h('section', { class: 'card r-sec', 'data-sec': m }, h('h2', {}, name), ta);
   };
   const secs = Array.from({ length: 13 }, (_, m) => box(m));
-  el.appendChild(h('div', { class: 'stack reviews' }, h('div', { class: 'r-head' }, yearSel), secs));
+  const back = h('a', { class: 'btn small', 'data-role': 'back-month', href: `#/month/${y}/${y < ty ? 12 : parseYmd(ctx.today).m}` }, '月に戻る');
+  el.appendChild(h('div', { class: 'stack reviews' }, h('div', { class: 'r-head' }, back, yearSel), secs));
   const want = Number(route.params.get('m'));
   if (route.params.has('m') && Number.isInteger(want) && want >= 0 && want <= 12) {
     secs[want].classList.add('sel');

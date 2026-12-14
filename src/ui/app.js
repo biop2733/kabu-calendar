@@ -1,5 +1,7 @@
 // 画面の起動と骨組み（ナビ・保存の状態・場所の切り替え）。build.js の FILES で常に最後に置く
 // 場所はハッシュ：#/home、#/month/<年>/<月>（詳細は ?d=<itemKey>）、#/stocks（詳細は ?s=<id>）、#/notes/rule|proverb、#/reviews/<年>、#/search、#/settings
+// ナビ：PC の左は ホーム・月・銘柄・ルール格言・検索・設定。スマホは下のタブ4つ（ホーム・月・銘柄・ルール）＋ヘッダーの右に検索と設定。
+// 振り返り（#/reviews/<年>）は月のページから開く下の画面（古いブックマークのためにアドレスは残す）
 // 端末の設定 kc.settings ＝ { mode: 'github'|'local', owner, repo, token }、表示の好み kc.view ＝ 'calendar'|'list'
 // 今日は画面が前面に戻ったときと 60 秒ごとに計算し直し、日付が替わっていたら描き直す（入力中は欄を離れてから）
 // 確認用（URL に ?today=YYYY-MM-DD があるときだけ）：今日をその日付に固定する。window.__kc（sync を読む・時計を進める）と window.__kcTestStore（保存先の差し替え）
@@ -36,15 +38,18 @@ let appFixedToday = appYmdOrNull(APP_QUERY.get('today'));   // 確認用：?toda
 const appReadToday = () => appFixedToday || jstToday(new Date());
 let appToday = appReadToday();
 
+// tab：スマホの下のタブに出す（4つ）。ほかの2つ（検索・設定）はスマホではヘッダーの右。
+// 振り返りはナビに置かない（月のページの「年の振り返り」から開く。#/reviews/<年> を開いているあいだは「月」を選択中にする）
 const APP_NAV = [
-  { key: 'home', pc: 'ホーム', sp: 'ホーム' },
-  { key: 'month', pc: '月', sp: '月' },
-  { key: 'stocks', pc: '銘柄', sp: '銘柄' },
-  { key: 'notes', pc: 'ルール・格言', sp: 'ルール' },
-  { key: 'reviews', pc: '振り返り', sp: '振返' },
+  { key: 'home', pc: 'ホーム', sp: 'ホーム', tab: true },
+  { key: 'month', pc: '月', sp: '月', tab: true },
+  { key: 'stocks', pc: '銘柄', sp: '銘柄', tab: true },
+  { key: 'notes', pc: 'ルール・格言', sp: 'ルール', tab: true },
   { key: 'search', pc: '検索', sp: '検索' },
   { key: 'settings', pc: '設定', sp: '設定' },
 ];
+// 場所の名前 → 選択中にするナビ
+const APP_NAV_OF = { reviews: 'month' };
 // 画面：{ render(ctx, el, route), update?(ctx, el, route) → 同じ画面の中で済ませたら true }
 const APP_VIEWS = {
   home: { render: renderHome },
@@ -58,7 +63,7 @@ const APP_VIEWS = {
 
 function appNavHref(key) {
   const { y, m } = parseYmd(appToday);
-  return { home: '#/home', month: `#/month/${y}/${m}`, stocks: '#/stocks', notes: '#/notes/rule', reviews: `#/reviews/${y}`,
+  return { home: '#/home', month: `#/month/${y}/${m}`, stocks: '#/stocks', notes: '#/notes/rule',
     search: '#/search', settings: '#/settings' }[key];
 }
 
@@ -240,7 +245,7 @@ const appCtx = {
   clearToken: appClearToken,
 };
 
-// 骨組み：PC は左のナビ（ロゴ・線画のアイコン付き）、スマホは上のヘッダー（右に設定）と下の浮いたタブ6つ。
+// 骨組み：PC は左のナビ（ロゴ・線画のアイコン付き）、スマホは上のヘッダー（右に検索の虫めがね・設定）と下の浮いたタブ4つ。
 // ヘッダーは見出しの上に今日の日付（描くたびに直す＝日付が替わっても追う）
 function appBuildChrome() {
   const pc = APP_PC_MQ.matches;
@@ -250,7 +255,7 @@ function appBuildChrome() {
   const state = h('span', { class: 'save-state', 'data-role': 'save-state', 'aria-live': 'polite' });
   const alerts = h('div', { class: 'alerts', 'data-role': 'alerts' });
   const main = h('main', { class: 'view' });
-  const settingsNav = APP_NAV.find(n => n.key === 'settings');
+  const nav = key => APP_NAV.find(n => n.key === key);
   const link = (n, label, withIcon) => h('a', { href: appNavHref(n.key), 'data-nav': n.key }, withIcon ? icon(n.key) : null, label);
   clear(appRoot);
   if (pc) {
@@ -259,10 +264,12 @@ function appBuildChrome() {
         h('nav', { class: 'sb-nav', 'aria-label': '画面' }, APP_NAV.map(n => link(n, n.pc, true)))),
       h('div', { class: 'body' }, h('header', { class: 'top' }, head, state), alerts, main)));
   } else {
+    // 検索は虫めがねだけ（名前は aria-label・title）。ヘッダーの幅を食わない
+    const search = h('a', { href: appNavHref('search'), 'data-nav': 'search', class: 'top-search', 'aria-label': '検索', title: '検索' }, icon('search'));
     appRoot.appendChild(h('div', { class: 'shell sp' },
-      h('header', { class: 'top' }, head, state, link(settingsNav, settingsNav.sp, false)),
+      h('header', { class: 'top' }, head, state, search, link(nav('settings'), nav('settings').sp, false)),
       alerts, main,
-      h('nav', { class: 'tabbar', 'aria-label': '画面' }, APP_NAV.filter(n => n !== settingsNav).map(n => link(n, n.sp, true)))));
+      h('nav', { class: 'tabbar', 'aria-label': '画面' }, APP_NAV.filter(n => n.tab).map(n => link(n, n.sp, true)))));
   }
   appEls = { day, title, state, alerts, main };
   appAlertKey = '';
@@ -278,8 +285,9 @@ function appRenderView(force = true, fresh = true) {
   const route = parseRoute(location.hash);
   appCtx.fresh = fresh;
   appEls.day.textContent = fmtDayLong(appToday);
+  const navKey = APP_NAV_OF[route.name] || route.name;
   for (const a of appRoot.querySelectorAll('[data-nav]')) {
-    if (a.dataset.nav === route.name) a.setAttribute('aria-current', 'page');
+    if (a.dataset.nav === navKey) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
   const view = APP_VIEWS[route.name] || APP_VIEWS.home;

@@ -1,6 +1,8 @@
-// 設定（設計書 8.7）。#/settings（?sec=<区画>&year=<年> でその区画へ送り、実日付の入力一覧の年を選ぶ）
-// 区画：connection（保存先）／templates（定例の管理）／categories／schedule（実日付の入力一覧）／holidays（祝日の手直し）／
-//       export（書き出し）／about（版）／help
+// 設定（設計書 8.7）。#/settings（?sec=<区画か小見出し>&year=<年> でそこへ送り、実日付の入力一覧の年を選ぶ）
+// 区画は4つ（上のボタン。data-group）：connection（保存先）／events（イベント管理）／export（書き出し）／help（ヘルプ・版）
+// 小見出し（data-section）：イベント管理の中に templates（定例）・categories（カテゴリ）・schedule（実日付の入力一覧）・holidays（祝日の手直し）、
+//   ヘルプ・版の中に help（ヘルプ）・about（版）。保存先と書き出しは区画そのものが data-section（connection・export）を持つ
+// ?sec= は小見出しの名前を先に探し、無ければ区画の名前（古いブックマークの templates・schedule・about なども、そのままその小見出しへ）
 // ctx.settings() → 今の設定、ctx.applySettings(next) → 'saved'|'switched'|'cancel'、ctx.testConnection(s) → { kind, text }、ctx.clearToken()
 import { h, clear, field, fmtMd, stars, uiClone } from './dom.js';
 import { newId, parseYmd } from '../core/util.js';
@@ -12,8 +14,7 @@ import { detailImpButtons, detailCatSelect, detailWeekSelect } from './view-deta
 
 // 開いているあいだだけ覚える選択（描き直しても残す）
 const setUi = { schedYear: 0, schedAll: false, tplMonth: 0, tplEdit: null, holYear: 0 };
-const SET_SECTIONS = [['connection', '保存先'], ['templates', '定例'], ['categories', 'カテゴリ'], ['schedule', '実日付'],
-  ['holidays', '祝日'], ['export', '書き出し'], ['about', '版'], ['help', 'ヘルプ']];
+const SET_SECTIONS = [['connection', '保存先'], ['events', 'イベント管理'], ['export', '書き出し'], ['help', 'ヘルプ・版']];
 
 export function renderSettings(ctx, el, route) {
   ctx.setTitle('設定');
@@ -26,16 +27,26 @@ export function renderSettings(ctx, el, route) {
   if (!setUi.holYear) setUi.holYear = now.y;
   // 区画どうしの描き直し（カテゴリの改名 → 定例の一覧、祝日 → 実日付の目安）
   const hub = {};
-  const secs = [setConnection(ctx), setTemplates(ctx, hub), setCategories(ctx, hub), setSchedule(ctx, hub), setHolidays(ctx, hub),
-    setExport(ctx), setAbout(), setHelp()];
-  const jump = name => {
-    const s = secs.find(x => x.dataset.section === name);
-    if (s) s.scrollIntoView({ block: 'start' });
+  const subs = [setConnection(ctx), setTemplates(ctx, hub), setCategories(ctx, hub), setSchedule(ctx, hub), setHolidays(ctx, hub),
+    setExport(ctx), setHelp(), setAbout()];
+  const sub = name => subs.find(x => x.dataset.section === name);
+  const group = (key, title, ...children) => h('section', { class: 'card set-group', 'data-group': key }, h('h2', {}, title), children);
+  const groups = [
+    sub('connection'),
+    group('events', 'イベント管理', sub('templates'), sub('categories'), sub('schedule'), sub('holidays')),
+    sub('export'),
+    group('help', 'ヘルプ・版', sub('help'), sub('about')),
+  ];
+  groups[0].dataset.group = 'connection';
+  groups[2].dataset.group = 'export';
+  const toGroup = name => groups.find(x => x.dataset.group === name);
+  const show = t => {
+    if (t) t.scrollIntoView({ block: 'start' });
   };
   const nav = h('div', { class: 'set-nav', 'data-role': 'sec-nav' },
-    SET_SECTIONS.map(([k, label]) => h('button', { type: 'button', class: 'btn small', 'data-to': k, onclick: () => jump(k) }, label)));
-  el.appendChild(h('div', { class: 'stack settings' }, nav, secs));
-  if (fresh && p.get('sec')) jump(p.get('sec'));
+    SET_SECTIONS.map(([k, label]) => h('button', { type: 'button', class: 'btn small', 'data-to': k, onclick: () => show(toGroup(k)) }, label)));
+  el.appendChild(h('div', { class: 'stack settings' }, nav, groups));
+  if (fresh && p.get('sec')) show(sub(p.get('sec')) || toGroup(p.get('sec')));
 }
 
 const setInYear = (y, v) => v === '' || (/^\d{4}-\d{2}-\d{2}$/.test(v) && v >= `${y}-01-01` && v <= `${y}-12-31`);
@@ -44,7 +55,7 @@ const setTplSort = (a, b) => a.month - b.month || a.week - b.week || (a.order ??
 // 実日付の入力一覧（設計書 6.5・8.7）：公表日程の定例を月順に並べ、年を選んで日付を続けて入れる。
 // 「規則で決まる定例も出す」で、規則で計算した日付の上書きも同じ一覧から入れる
 function setSchedule(ctx, hub) {
-  const sec = h('section', { class: 'card', 'data-section': 'schedule' });
+  const sec = h('section', { class: 'set-sub', 'data-section': 'schedule' });
   const ty = parseYmd(ctx.today).y;
   const draw = () => {
     clear(sec);
@@ -67,7 +78,7 @@ function setSchedule(ctx, hub) {
       missing.textContent = `公表日程の未入力 ${list.filter(t => t.dateRule.kind === 'scheduled' && !dated.has(t.id)).length}件`;
     };
     const cal = ctx.cal();
-    sec.append(h('h2', {}, '実日付の入力一覧'),
+    sec.append(h('h3', {}, '実日付の入力一覧'),
       h('div', { class: 'set-bar' }, yearSel, h('label', { class: 'check' }, all, '規則で決まる定例も出す（計算した日付の上書き）'), missing),
       list.length ? h('div', { class: 'sch-list' }, list.map(t => setSchedRow(ctx, t, y, cal, count))) : h('div', { class: 'hint' }, '公表日程の定例は無い'));
     count();
@@ -116,7 +127,7 @@ const SET_NTH = [['1', '第1'], ['2', '第2'], ['3', '第3'], ['4', '第4'], ['5
 const SET_WD = ['日', '月', '火', '水', '木', '金', '土'];
 
 function setTemplates(ctx, hub) {
-  const sec = h('section', { class: 'card', 'data-section': 'templates' });
+  const sec = h('section', { class: 'set-sub', 'data-section': 'templates' });
   const draw = () => {
     clear(sec);
     const m = setUi.tplMonth;
@@ -145,7 +156,7 @@ function setTemplates(ctx, hub) {
       return h('div', { class: 'tp-week' }, h('h3', {}, `第${w}週`),
         g.length ? g.map((t, i) => setTplRow(ctx, t, i, g.length, cats, draw)) : h('div', { class: 'hint' }, 'なし'));
     });
-    sec.append(...[h('h2', {}, '定例イベントの管理'), h('div', { class: 'set-bar' }, months, add), form, h('div', { class: 'tp-list' }, weeks)].filter(Boolean));
+    sec.append(...[h('h3', {}, '定例イベント'), h('div', { class: 'set-bar' }, months, add), form, h('div', { class: 'tp-list' }, weeks)].filter(Boolean));
   };
   hub.templates = draw;
   draw();
@@ -347,7 +358,7 @@ function setTplForm(ctx, t, month0, onClose) {
 
 // ---- カテゴリ：改名（打つたびに保存）と追加。記録は id で持つので、改名しても years/ は書き換わらない ----
 function setCategories(ctx, hub) {
-  const sec = h('section', { class: 'card', 'data-section': 'categories' });
+  const sec = h('section', { class: 'set-sub', 'data-section': 'categories' });
   const draw = () => {
     clear(sec);
     const cats = alive(ctx.db.master.categories).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
@@ -381,7 +392,7 @@ function setCategories(ctx, hub) {
       draw();
       if (hub.templates) hub.templates();
     } }, '追加');
-    sec.append(h('h2', {}, 'カテゴリ'), h('div', { class: 'cat-list' }, rows),
+    sec.append(h('h3', {}, 'カテゴリ'), h('div', { class: 'cat-list' }, rows),
       h('div', { class: 'cat-add' }, field('新しいカテゴリ', add), addBtn));
   };
   draw();
@@ -392,7 +403,7 @@ function setCategories(ctx, hub) {
 const SET_HOL_ACTION = [['add', '休業日として足す'], ['remove', '祝日から外す']];
 
 function setHolidays(ctx, hub) {
-  const sec = h('section', { class: 'card', 'data-section': 'holidays' });
+  const sec = h('section', { class: 'set-sub', 'data-section': 'holidays' });
   const draw = () => {
     clear(sec);
     const ty = parseYmd(ctx.today).y;
@@ -440,7 +451,7 @@ function setHolidays(ctx, hub) {
         ctx.sync.flush();
         changed();
       } }, '削除')));
-    sec.append(h('h2', {}, '祝日の手直し'),
+    sec.append(h('h3', {}, '祝日の手直し'),
       h('div', { class: 'hol-add' }, field('日付', date), field('名前', name), field('種類', action), addBtn), hint,
       mine.length ? h('div', { class: 'hol-mine' }, rows) : h('div', { class: 'hint' }, '手直しは無い'),
       h('div', { class: 'set-bar' }, yearSel, h('span', { class: 'hint' }, `祝日 ${hols.length}日`)),
@@ -477,33 +488,37 @@ function setDownload(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-// ---- 版（ビルドの日時。更新が反映されたかを確かめる）とヘルプ ----
+// ---- ヘルプと版（ビルドの日時。更新が反映されたかを確かめる）。区画「ヘルプ・版」の小見出し ----
 function setAbout() {
-  return h('section', { class: 'card', 'data-section': 'about' }, h('h2', {}, 'アプリの版'),
+  return h('section', { class: 'set-sub', 'data-section': 'about' }, h('h3', {}, 'アプリの版'),
     h('div', { class: 'ver', 'data-role': 'version' }, `版 ${APP_VERSION}`));
 }
 
 const SET_HELP = [
-  ['画面', ['ホーム：今週・来週のイベント、今日の1件、去年の今ごろ', '月：カレンダーと週ごとの一覧。行を押すと詳細を開き、実日付とメモを書く',
-    '銘柄：狙っている銘柄の価格帯・株価・メモ。行を押すと詳細を開く',
-    'ルール・格言：追加・編集・削除。きっかけを押すと元の記録を開く', '振り返り：年の総括と月ごとの振り返り', '検索：すべての年の定例・メモ・振り返り・ルール・銘柄を文字で探す']],
+  ['画面', ['ホーム：お知らせ（価格帯に入った銘柄・来年の日程が未入力。該当があるときだけ。押すと一覧を開く）、今日の1件、今週・来週のイベント、去年の今ごろ',
+    '月：カレンダーと週ごとの一覧。行を押すと詳細を開き、実日付とメモを書く。末尾に今月の振り返り',
+    '振り返り：月のページの上の「年の振り返り」で、年の総括と12か月分を並べて開く（12月は末尾の「年の総括を書く」からも）',
+    '銘柄：狙っている銘柄の価格帯・株価・メモ。行を押すと詳細を開く。優先度・損切り・利確・取得単価・狙う理由・タグは詳細の「詳しく」で開く',
+    'ルール・格言：追加・編集・削除。きっかけを押すと元の記録を開く',
+    '検索：スマホは上の虫めがね、PC は左の「検索」。すべての年の定例・メモ・振り返り・ルール・銘柄を文字で探す',
+    '設定：保存先／イベント管理（定例・カテゴリ・実日付・祝日）／書き出し／ヘルプ・版']],
   ['銘柄', ['狙う価格帯（下限・上限）と今の株価は手で書く（自動では取らない）。株価を書き換えると書いた日が今日になる',
     '距離：価格帯の中はピンクの「価格帯の中」、上なら「あと n%」（その分下がれば価格帯）、下なら「下限より n% 下」',
-    '保有中は取得単価からの損益。損切りの目安に達したらピンク、利確の目安に達したらターコイズ',
+    '保有中は取得単価からの損益（詳細では「詳しく」の中）。損切りの目安に達したらピンク、利確の目安に達したらターコイズ',
     '株価を書いてから7日より古いと、日付の代わりに「n日前」を薄い文字で出す',
     '次の決算発表日と権利付最終日（権利確定月の月末の2営業日前）がホームと月のカレンダーに出る（見送りは出さない）',
     'メモに株価を書くと、銘柄の今の株価と日付も書き換える（メモの日付が、銘柄の株価を書いた日と同じか新しいとき）']],
   ['保存', ['入力が止まって1.5秒後、または欄を離れたときに保存', '保存できないときは上に「未保存 n件」。回線が戻るか、鍵を入れ直して再試行',
     '別の端末と同時に書いた分は統合し、「別の端末の内容と統合した」を出す']],
-  ['新しい年の準備', ['規則で決まるイベントの日付は自動で出る', '公表日程（FOMC・日銀会合など）は毎年12月に「実日付の入力一覧」で来年分を入れる',
-    '12月のホームに「来年の日程が未入力 n件」が出る']],
+  ['新しい年の準備', ['規則で決まるイベントの日付は自動で出る', '公表日程（FOMC・日銀会合など）は毎年12月に設定の「イベント管理」の「実日付の入力一覧」で来年分を入れる',
+    '12月のホームに「来年の日程が未入力 n件」が出る（押すと来年の実日付の入力一覧）']],
   ['定例の管理', ['定例は削除せず廃止にする。廃止した定例は記録のある年にだけ出る', '月・週を変えると、その定例への記録も一緒に動く']],
   ['入力欄の色', ['白：自分で書く欄', '淡いターコイズ：定例から来た値', '灰：自動で計算した値']],
   ['書き出し', ['JSON：全データの控え', 'CSV：Excel で見る用（イベント・ルール格言・振り返り・銘柄・銘柄のメモ）']],
 ];
 
 function setHelp() {
-  return h('section', { class: 'card', 'data-section': 'help' }, h('h2', {}, 'ヘルプ'),
+  return h('section', { class: 'set-sub', 'data-section': 'help' }, h('h3', {}, 'ヘルプ'),
     h('div', { class: 'help', 'data-role': 'help' }, SET_HELP.map(([head, lines]) =>
       h('div', { class: 'help-g' }, h('div', { class: 'help-h' }, `■ ${head}`), lines.map(l => h('div', { class: 'help-i' }, `・${l}`))))));
 }

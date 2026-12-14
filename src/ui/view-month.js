@@ -4,10 +4,12 @@
 // ・カレンダー：日曜始まり。PC はマスにイベント名（★★★は太字、入りきらない分は「他 n件」）、スマホは★★★の件数の印だけ
 //   時期だけの物はカレンダーの上に帯、日付の無い物はカレンダーの下。日を押すとその日の一覧をカレンダーの下に出す
 // ・週ごとの一覧：PC はエクセルの列の表、スマホはカード。各週に「臨時イベントを追加」
-// ・詳細は PC は一覧の右、スマホは全画面（view-detail.js）。末尾に今月の振り返り
+// ・詳細は PC は一覧の右、スマホは全画面（view-detail.js）。末尾に今月の振り返り（12月はその下に「年の総括を書く」→ #/reviews/<年>?m=0）
+// ・上部の「年の振り返り」で、その年の総括と 12か月分を並べた画面（#/reviews/<年>）を開く
+// ・?rv=1（検索の結果）：今月の振り返りの欄まで送り、フォーカスする（場所が替わって描いたときだけ）
 // ・銘柄の予定（決算・権利付最終日）もカレンダーのマスと週ごとの一覧に重ねる（折れ線の印。カテゴリは「銘柄」、影響・メモは空）。
 //   押すと銘柄の詳細。「他 n件」・★★★の印・重要度の絞り込みは銘柄の優先度で1件として数える。カテゴリで絞ると出ない
-import { h, clear, fmtMd, stars, bindValue } from './dom.js';
+import { h, clear, fmtMd, stars, bindValue, icon } from './dom.js';
 import { ymd, weekday, daysInMonth, weekOfDay, parseYmd } from '../core/util.js';
 import { alive, monthItems, placeYear } from '../core/model.js';
 import { renderDetail, renderAdhocForm } from './view-detail.js';
@@ -24,6 +26,7 @@ export function monthHash(y, m, p = {}) {
   if (p.add) q.set('add', String(p.add));
   if (p.date) q.set('date', p.date);
   if (p.w) q.set('w', String(p.w));
+  if (p.rv) q.set('rv', '1');
   const s = q.toString();
   return `#/month/${y}/${m}${s ? `?${s}` : ''}`;
 }
@@ -51,6 +54,16 @@ export function renderMonth(ctx, el, route) {
       wk.scrollIntoView({ block: 'start' });
     }
   }
+  if (ctx.fresh !== false) monthFocusReview(st);
+}
+
+// ?rv=1 なら今月の振り返りの欄へ送ってフォーカスする（月ページを描いたときだけ。詳細を閉じて ?rv=1 に戻ったときは送らない）
+function monthFocusReview(st) {
+  if (!st.route.params.get('rv')) return;
+  const ta = st.body.querySelector('[data-role="month-review"]');
+  if (!ta) return;
+  ta.scrollIntoView({ block: 'center' });
+  ta.focus({ preventScroll: true });
 }
 
 // ?w= で開いたあいだは週ごとの一覧（kc.view は書き換えない）
@@ -104,7 +117,8 @@ function monthHead(st) {
       monthFilter.categoryId = e.target.value;
       monthDrawBody(st);
     } }, h('option', { value: '' }, 'すべてのカテゴリ'), cats.map(c => h('option', { value: c.id }, c.name)));
-  return h('div', { class: 'm-head', 'data-role': 'month-head' }, yearSel, months, toggle, h('div', { class: 'm-filters' }, imp, cat));
+  const review = h('a', { class: 'btn small m-yr', 'data-role': 'open-reviews', href: `#/reviews/${y}` }, icon('reviews'), '年の振り返り');
+  return h('div', { class: 'm-head', 'data-role': 'month-head' }, yearSel, months, toggle, h('div', { class: 'm-filters' }, imp, cat), review);
 }
 
 function monthPass(i) {
@@ -349,5 +363,6 @@ function monthReview(st) {
   });
   ta.addEventListener('input', () => ctx.edit(`years/${y}.json`, 'reviews', { id, month: m, text: ta.value, deleted: false }, `${y}年${m}月 振り返りを更新`));
   ta.addEventListener('change', () => ctx.sync.flush());
-  return h('section', { class: 'card m-review' }, h('h3', {}, '今月の振り返り'), ta);
+  return h('section', { class: 'card m-review' }, h('h3', {}, '今月の振り返り'), ta,
+    m === 12 ? h('div', { class: 'btns' }, h('a', { class: 'btn', 'data-role': 'year-summary', href: `#/reviews/${y}?m=0` }, '年の総括を書く', icon('arrow'))) : null);
 }

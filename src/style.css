@@ -19,7 +19,6 @@
   --fs-12:12px; --fs-13:13px; --fs-14:14px; --fs-15:15px; --fs-16:16px;
   --fs-h1:20px; --fs-h2:16px;
   --fs-title:26px; --fs-title-sp:19px;   /* ヘッダーの見出し（太さ 800） */
-  --fs-tile:30px; --fs-tile-sp:24px;     /* ホームの数字のタイル */
   --fs-daily:28px; --fs-daily-sp:23px; --fs-daily-mid:24px; --fs-daily-mid-sp:21px; --fs-daily-long:20px;   /* 今日の1件（長い文は 20px まで） */
   --lh:1.6;
 
@@ -49,7 +48,7 @@
   --pk-ink:#8A2350;      /* ピンク地の上の文字（#FFF0F6 の上 7.82） */
   --pk-tint:#FFF0F6;     /* 注意のお知らせ・未保存 */
   --pk-soft:#FFF4F8;     /* ★★★の行・カード */
-  --pk-line:#FFD3E3;     /* 淡いピンクのタイルの枠 */
+  --pk-line:#FFD3E3;     /* 淡いピンクのピルの枠（価格帯の中・損切り） */
   --pk-tile:#FFC2D7;     /* ★★★の行の日付のタイルの枠 */
   --pk-day:#B8326A;      /* ヘッダーの今日の日付（白 5.67／ページ地 5.30） */
 
@@ -81,7 +80,7 @@
 
   /* ── 形 ── */
   --card-radius:18px; --ctl-radius:10px; --cal-radius:12px; --chip-radius:6px; --pill:999px;
-  --nav-radius:12px; --tile-radius:16px; --hero-radius:20px; --row-radius:14px; --dt-radius:12px;
+  --nav-radius:12px; --hero-radius:20px; --row-radius:14px; --dt-radius:12px;
   --card-shadow:0 8px 24px -16px rgba(11,130,121,.35);   /* カードの影は1枚だけ */
   --card-pad:16px 18px; --pad-side:16px;
 
@@ -157,15 +156,24 @@ input[type="checkbox"],input[type="radio"]{ accent-color:var(--tq-strong); }
 .alerts:empty{ display:none; }
 .view{ padding:14px var(--pad-side) 24px; min-width:0; }
 
-/* ── 骨組み：スマホ。上にヘッダー（右に設定）、下に浮いたタブ5つ ── */
+/* ── 骨組み：スマホ。上にヘッダー（右に検索の虫めがね・設定）、下に浮いたタブ4つ ── */
 /* 下の余白＝浮いたタブ（高さ＋下のすき間）＋すき間2つ分。いちばん下の内容がタブに隠れない */
 .shell.sp{ min-height:100vh; padding-bottom:calc(var(--tabbar-h) + var(--tabbar-gap) * 3); }
-.shell.sp .top{ position:sticky; top:0; z-index:10; background:var(--card); padding:8px 12px; gap:8px; align-items:center; }
-.shell.sp .top h1{ font-size:var(--fs-title-sp); }
+.shell.sp .top{ position:sticky; top:0; z-index:10; background:var(--card); padding:8px 12px; gap:6px; align-items:center; }
+/* 見出しの幅を残す（375px で「2026年 10/25〜10/31」まで切れずに入る）：字間なし・右の部品の余白を詰める */
+.shell.sp .top h1{ font-size:var(--fs-title-sp); letter-spacing:0; }
+.shell.sp .top .save-state{ padding:4px 8px; }
 .shell.sp .top [data-nav="settings"]{ font-size:var(--fs-13); font-weight:700; color:var(--tq-ink); text-decoration:none; white-space:nowrap;
-  padding:4px 12px; border:1px solid var(--tq); border-radius:var(--pill); background:var(--card); }
+  padding:4px 9px; border:1px solid var(--tq); border-radius:var(--pill); background:var(--card); }
 .shell.sp .top [data-nav="settings"]:hover{ background:var(--tq-tint); }
 .shell.sp .top [data-nav="settings"][aria-current="page"]{ background:var(--tq-strong); border-color:var(--tq-strong); color:var(--on-fill); }
+/* 検索：虫めがねだけの丸いボタン（設定のピルと同じ枠・高さ） */
+.shell.sp .top .top-search{ display:inline-flex; align-items:center; justify-content:center; flex:none; color:var(--tq-ink); font-size:var(--fs-13);
+  padding:calc(4px + (var(--lh) * 1em - 18px) / 2) 5px;   /* 設定のピル（13px の文字1行＋上下 4px）と同じ高さ */
+  border:1px solid var(--tq); border-radius:var(--pill); background:var(--card); }
+.shell.sp .top .top-search .ico{ width:18px; height:18px; margin:0 -1px; }
+.shell.sp .top .top-search:hover{ background:var(--tq-tint); }
+.shell.sp .top .top-search[aria-current="page"]{ background:var(--tq-strong); border-color:var(--tq-strong); color:var(--on-fill); }
 .shell.sp .alerts{ padding:8px 12px 0; }
 .shell.sp .view{ padding:12px 12px 16px; }
 .tabbar{ position:fixed; left:var(--tabbar-gap); right:var(--tabbar-gap); bottom:var(--tabbar-gap); z-index:10; height:var(--tabbar-h);
@@ -244,7 +252,12 @@ div.fld{ min-height:2.1em; white-space:pre-wrap; overflow-wrap:anywhere; }
 .shell.sp .sch-row .sch-in{ grid-column:1 / -1; }
 .set-nav{ display:flex; flex-wrap:wrap; gap:6px; }
 .settings .set-nav .btn{ font-weight:400; }
-[data-section]{ scroll-margin-top:8px; }
+[data-section],[data-group]{ scroll-margin-top:8px; }
+/* 区画（カード）の中の小見出し（イベント管理：定例・カテゴリ・実日付・祝日／ヘルプ・版：ヘルプ・版）。罫で分ける */
+.set-group{ display:flex; flex-direction:column; gap:14px; }
+.set-group > h2{ margin:0; }
+.set-sub > h3{ font-size:var(--fs-15); color:var(--tq-ink); margin:0 0 8px; }
+.set-sub + .set-sub{ border-top:1px solid var(--line); padding-top:14px; }
 .tp-list{ display:flex; flex-direction:column; gap:8px; }
 .tp-week h3{ font-size:var(--fs-13); color:var(--ink-2); margin:0 0 3px; }
 .tp-row{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; padding:5px 0 5px 8px; border-bottom:1px solid var(--line);
@@ -281,6 +294,11 @@ div.fld{ min-height:2.1em; white-space:pre-wrap; overflow-wrap:anywhere; }
 /* ── 月ページ ── */
 .m-head{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin-bottom:12px; }
 .m-head .fld{ width:auto; padding:3px 6px; }   /* 見出しの部品は1行に収める（PC 1280px で年・12か月・表示・絞り込み） */
+.m-head .m-yr{ margin-left:auto; white-space:nowrap; padding:3px 12px; }   /* 年の振り返り（PC は右端。1280px では次の行の右に折り返す） */
+/* スマホは年の右（1行目の空き）に置く：年 → 年の振り返り → 月 → 表示 → 絞り込み */
+.shell.sp .m-head > *{ order:2; }
+.shell.sp .m-head > [data-role="year"]{ order:0; }
+.shell.sp .m-head > .m-yr{ order:1; }
 .m-months{ display:flex; flex-wrap:wrap; gap:3px; }
 .mbtn{ font-family:var(--sans); font-size:var(--fs-13); line-height:1.4; padding:3px 7px; border:1px solid var(--line-2); background:var(--card);
   color:var(--ink-2); border-radius:var(--pill); cursor:pointer; font-variant-numeric:tabular-nums; }
@@ -423,26 +441,18 @@ a.btn{ display:inline-flex; align-items:center; gap:6px; text-decoration:none; }
 .tab:focus-visible{ outline:2px solid var(--focus); outline-offset:-2px; box-shadow:none; }
 .check{ display:flex; align-items:center; gap:6px; cursor:pointer; font-size:var(--fs-13); }
 .m-week.focus{ border-color:var(--tq); }
-.shell.sp .m-week,.shell.sp [data-section],.shell.sp .r-sec{ scroll-margin-top:var(--sp-top-h); }
+.shell.sp .m-week,.shell.sp [data-section],.shell.sp [data-group],.shell.sp .r-sec{ scroll-margin-top:var(--sp-top-h); }
 
 /* ── ホーム ── */
 .home,.notes,.reviews,.search{ max-width:880px; }
-/* 数字のタイル（押すとそれぞれの一覧へ）。未入力の日程は淡いピンク */
-.h-tiles{ display:flex; gap:12px; }
-.shell.sp .h-tiles{ gap:8px; }
-.h-tile{ flex:1 1 0; min-width:0; display:flex; flex-direction:column; justify-content:space-between; gap:2px; padding:12px 16px; color:var(--ink);
-  text-decoration:none; background:var(--card); border:1px solid var(--line); border-radius:var(--tile-radius); }
-.shell.sp .h-tile{ padding:10px; border-radius:14px; }
-.h-tile:hover{ border-color:var(--tq); }
-.h-tile-k{ font-size:var(--fs-12); font-weight:700; line-height:1.4; color:var(--ink-2); }
-.h-k{ display:inline-block; white-space:nowrap; }   /* 見出しはこの塊の間でだけ折り返す */
-.h-star{ color:var(--pk-star); letter-spacing:1px; }
-.h-tile-v{ font-size:var(--fs-tile); font-weight:800; line-height:1.1; font-variant-numeric:tabular-nums; }
-.shell.sp .h-tile-v{ font-size:var(--fs-tile-sp); }
-.h-tile-v small{ font-size:var(--fs-13); font-weight:700; margin-left:3px; }
-.h-tile.pink{ background:var(--pk-tint); border-color:var(--pk-line); }
-.h-tile.pink .h-tile-k,.h-tile.pink .h-tile-v{ color:var(--pk-ink); }
-.h-tile.pink:hover{ border-color:var(--pk); }
+/* お知らせ（該当があるときだけ1行ずつ。押すと銘柄の一覧・実日付の入力一覧）。注目・注意＝淡いピンク地＋濃いピンクの文字＋左3px */
+.h-notices{ display:flex; flex-direction:column; gap:6px; }
+.h-notice{ display:flex; align-items:center; gap:8px; padding:8px 12px; border-radius:var(--ctl-radius); border-left:3px solid var(--pk);
+  background:var(--pk-tint); color:var(--pk-ink); font-size:var(--fs-14); font-weight:700; line-height:1.5; text-decoration:none; }
+.h-notice-t{ flex:1 1 auto; min-width:0; }
+.h-notice-n{ font-variant-numeric:tabular-nums; }
+.h-notice .ico{ width:16px; height:16px; }
+.h-notice:hover{ background:var(--pk-soft); text-decoration:underline; }
 /* 今日の1件：淡いターコイズ→白→淡いピンクの地、本文は明朝体 */
 .h-daily{ display:flex; flex-direction:column; gap:4px; padding:18px 22px; background:var(--hero-bg); border:1px solid var(--hero-bd); border-radius:var(--hero-radius); }
 .shell.sp .h-daily{ padding:14px 16px; border-radius:18px; }
@@ -576,6 +586,15 @@ td.sk-price .sk-pval,td.sk-price .sk-pdate{ display:block; }
 /* 詳細 */
 .sk-ext{ display:flex; flex-wrap:wrap; gap:6px; }
 .sk-range-hint{ grid-column:1/-1; }   /* 下限＞上限の知らせ。価格帯の2欄の下に1行で */
+/* 「詳しく」の折りたたみ（優先度・損切り・利確・取得単価と損益・狙う理由・タグ）。区切りはほかの区画と同じ罫 */
+.sk-more-wrap{ display:flex; flex-direction:column; gap:10px; border-top:1px solid var(--line); padding-top:10px; }
+.sk-more-wrap + .d-sec{ border-top:1px solid var(--line); padding-top:10px; }
+.sk-more{ align-self:flex-start; font-family:var(--sans); font-size:var(--fs-14); font-weight:700; color:var(--tq-ink); background:none; border:0;
+  padding:2px 2px; cursor:pointer; }
+.sk-more:hover{ text-decoration:underline; }
+.sk-more:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; }
+.sk-more-body{ display:flex; flex-direction:column; gap:10px; }
+.sk-more-body > .d-sec{ border-top:1px solid var(--line); padding-top:10px; }
 .sk-ext .btn.small{ font-weight:700; }
 .sk-months{ display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:4px; }
 .sk-months .mbtn{ padding:3px 0; }
@@ -592,5 +611,4 @@ td.sk-price .sk-pval,td.sk-price .sk-pdate{ display:block; }
 .sk-ev-ico{ width:13px; height:13px; stroke-width:2.2; color:var(--tq-strong); vertical-align:-2px; margin-right:4px; }
 .m-ev .sk-ev-ico{ width:12px; height:12px; margin-right:3px; }
 .legend .sk-ev-ico{ margin-right:0; }
-/* ホームのタイルが4つのとき（12月の未入力の日程）、スマホは2列 */
-.shell.sp .h-tiles.n4{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+

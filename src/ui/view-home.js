@@ -1,10 +1,10 @@
 // ホーム（設計書 8.2、見た目はデザイン刷新 §10）。#/home
 // ・今週は今日を含む日曜〜土曜、来週はその次の7日（月・年をまたいでよい。2026-12-14 ユーザー指示）
 // ・見出しは「YYYY年 M/D〜M/D」（今週の範囲。年は始まりの日の年）
-// ・数字のタイル：今週のイベント件数・今週と来週の★★★の件数（押すと今月の月ページ。どちらも銘柄の予定を含む＝下の一覧の行の数。
-//   ★★★は今週・来週の両方に出る物（時期だけ・日付の無い物）を1件と数える）、
-//   価格帯に入った銘柄の件数（押すと銘柄の一覧。絞り込みを初めの形に戻す）。
-//   12月は来年の公表日程が未入力なら「来年の日程が未入力 n件」のタイル（淡いピンク）を足し、実日付の入力一覧（設定）へ案内する
+// ・お知らせ（今日の1件の上。該当があるときだけ1行ずつ。無ければ何も出さない）：
+//   「狙う価格帯に入った銘柄 n件」（押すと銘柄の一覧。絞り込みを初めの形に戻す）、
+//   12月で来年の公表日程が未入力なら「来年の日程が未入力 n件」（押すと設定の実日付の入力一覧を来年で開く）。
+//   どちらも淡いピンク地＋濃いピンクの文字＋左のピンクの線（注目・注意。塗りの赤は使わない）
 // ・今日の1件：ルール・格言（本文が空の物は除く）から日付で決まる1件。「次へ」で送る（開いているあいだだけ）
 // ・今週・来週：その範囲にかかる項目（日付がその範囲にある・時期がかかる・日付の無い物は置いた週の区切り 1〜7／8〜14／15〜21／22〜月末がかかる）。
 //   見出しの右に「M/D(曜)〜M/D(曜)」（今日と違う年なら頭に「YYYY年 」）。
@@ -26,7 +26,7 @@ let homeDailyOffset = 0;   // 「次へ」で送った数。日が替われば 0
 const homeImp = i => Number(i.importance) || 0;
 
 export function renderHome(ctx, el) {
-  const cw = currentWeek(ctx.today);   // 月の中の区切りの週（タイルの行き先・去年の今ごろ・メモを書く）
+  const cw = currentWeek(ctx.today);   // 月の中の区切りの週（去年の今ごろ・メモを書く・来年の日程のお知らせ）
   const tw = calWeek(ctx.today);       // 今週：今日を含む日曜〜土曜
   const nw = nextCalWeek(tw);
   const cal = ctx.cal();
@@ -34,7 +34,7 @@ export function renderHome(ctx, el) {
   const thisItems = homeWithStocks(ctx, tw, rangeItems(ctx.db, tw.from, tw.to, cal));
   const nextItems = homeWithStocks(ctx, nw, rangeItems(ctx.db, nw.from, nw.to, cal));
   el.appendChild(h('div', { class: 'stack home' },
-    homeTiles(ctx, cw, thisItems, nextItems),
+    homeNotices(ctx, cw),
     homeDaily(ctx),
     h('div', { class: 'h-weeks' },
       homeWeek(ctx, '今週', tw, thisItems, 'this-week'), homeWeek(ctx, '来週', nw, nextItems, 'next-week')),
@@ -57,25 +57,18 @@ function homeWithStocks(ctx, { from, to }, items) {
   return years.flatMap(y => stockMergeItems(items.filter(i => i.year === y), sitems.filter(s => s.year === y)));
 }
 
-// 数字のタイル。未入力の日程は 12月に1件以上あるときだけ（今までの注意のお知らせの代わり）
-function homeTiles(ctx, cw, thisItems, nextItems) {
-  const month = monthHash(cw.year, cw.month);
-  // 見出しは折り返してよい所で分けて渡す（スマホの狭いタイルで語の途中で折れない）
-  const tile = (role, label, n, href, pink, onclick) => h('a', { class: pink ? 'h-tile pink' : 'h-tile', 'data-role': role, href, onclick },
-    h('span', { class: 'h-tile-k' }, label.map(c => (typeof c === 'string' ? h('span', { class: 'h-k' }, c) : c))),
-    h('span', { class: 'h-tile-v' }, String(n), h('small', {}, '件')));
-  // 今週と来週の両方に出る物（時期だけ・日付の無い物）は1件と数える
-  const top = new Set(thisItems.concat(nextItems).filter(i => homeImp(i) >= 3).map(i => `${i.year}:${i.key}`)).size;
-  const tiles = [
-    tile('tile-week', ['今週の', 'イベント'], thisItems.length, month, false),
-    tile('tile-top', ['今週・来週の', h('span', { class: 'h-k h-star' }, '★★★')], top, month, false),
-    tile('tile-stocks', ['価格帯に', '入った銘柄'], stockInCount(ctx), stockHash(), false, stockResetFilter),
-  ];
+// お知らせ：該当がある物だけ1行ずつ。1つも無ければ null（何も出さない）
+function homeNotices(ctx, cw) {
+  const note = (role, label, n, href, onclick) => h('a', { class: 'h-notice', 'data-role': role, href, onclick },
+    h('span', { class: 'h-notice-t' }, label, ' ', h('b', { class: 'h-notice-n' }, `${n}件`)), icon('arrow'));
+  const list = [];
+  const inN = stockInCount(ctx);
+  if (inN > 0) list.push(note('notice-stocks', '狙う価格帯に入った銘柄', inN, stockHash(), stockResetFilter));
   if (cw.month === 12) {
     const n = unscheduledCount(ctx.db, cw.year + 1);
-    if (n > 0) tiles.push(tile('unscheduled', ['来年の日程が', '未入力'], n, `#/settings?sec=schedule&year=${cw.year + 1}`, true));
+    if (n > 0) list.push(note('notice-unscheduled', '来年の日程が未入力', n, `#/settings?sec=schedule&year=${cw.year + 1}`));
   }
-  return h('div', { class: tiles.length > 3 ? 'h-tiles n4' : 'h-tiles' }, tiles);
+  return list.length ? h('div', { class: 'h-notices', 'data-role': 'notices' }, list) : null;
 }
 
 // 今日の1件の文字の大きさ：短い文は大きく、長い文・複数行は段階的に下げる（下限 20px は CSS）
